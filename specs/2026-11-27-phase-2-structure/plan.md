@@ -108,13 +108,13 @@
    - Links and buttons have visible focus states.
 3. Run `npx tsc --noEmit && npm run lint && npm run build`.
 4. Commit on `feat/phase-2-structure` with a phase summary.
-5. Tell the user to run `supabase/migrations/0006_phase2_discovery.sql`, `0007_course_thumbnail_storage.sql`, `0008_item_progress.sql`, and `0009_report_item_duration.sql` in order in the Supabase SQL Editor.
+5. Tell the user to run `0006_phase2_discovery.sql`, `0007_course_thumbnail_storage.sql`, and `0008_item_progress.sql` in order in the Supabase SQL Editor.
 
 ## Task Group 8: Follow-up Fixes (completed)
 
 1. **Kitab author attribution** — `lib/book-author.ts` plus a curator-only route used by both import and edit flows; reuse existing scholar by case-insensitive `name_en` match; add role `author` only once. Key the attribution editor by assigned scholars so the new chip appears after save.
 2. **Keyless playlist parser** — support `lockupViewModel` in `lib/youtube/client.ts`; parse `contentId`, metadata title, and duration badge text; keep legacy `playlistVideoRenderer` support. Verified against the user's 10-video playlist.
-3. **Watch-position progress** — `0008_item_progress.sql` + `0009_report_item_duration.sql`; `YouTubePlayer` reports real duration on ready/cue/play and polls every 10s; `LearnWorkspace` uses an immediate duration override and persists repairs via RPC.
+3. **Watch-position progress** — `0008_item_progress.sql`; `YouTubePlayer` reports real duration on ready/cue/play and polls every 3s for the UI only; `LearnWorkspace` throttles Supabase writes to ~2/min, skips unchanged positions, and folds duration repair into the same `save_position()` RPC.
 4. **Course detail & player polish** — responsive two-column `lg+` layout, inset white player outline, high-res thumbnails with fallbacks, public `course-thumbnails` bucket and admin upload.
 5. **Themed scrollbars** — tokens in `styles/tokens.css` and global scrollbar rules in `app/globals.css`; Firefox and WebKit support; stable document gutter.
 6. Re-ran `npx tsc --noEmit && npm run lint && npm run build` after every follow-up; all passed.

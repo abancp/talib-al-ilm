@@ -30,7 +30,7 @@
 | Per-lesson watch positions and watch-based progress | `8f714b4` | ✅ Done |
 | Kitab author → automatic scholar attribution | `db5c9f2` | ✅ Done |
 | YouTube `lockupViewModel` playlist parsing (keyless) | `1eff469` | ✅ Done |
-| Real-duration reporting + progress repair (`0009`) | `bf4bda3` | ✅ Done |
+| Real-duration reporting + progress repair (folded into `0008`) | `bf4bda3` | ✅ Done |
 | Themed scrollbars for light/dark | `664c664` | ✅ Done |
 
 ---
@@ -42,9 +42,17 @@
 | `0006_phase2_discovery.sql` | Taxonomy descriptions/notes, `tracks.updated_at`, indexes | Created, manual apply pending |
 | `0007_course_thumbnail_storage.sql` | Public bucket + curator write policies | Created, manual apply pending |
 | `0008_item_progress.sql` | Per-lesson positions, updated `save_position()` | Created, manual apply pending |
-| `0009_report_item_duration.sql` | Learner duration repair RPC | Created, manual apply pending |
 
-The user reported `0001`–`0004` already applied; `0005`–`0009` must be run in order if that is correct, otherwise `0001`–`0009` in full.
+The user reported `0001`–`0004` already applied; `0005`–`0008` must be run in order if that is correct, otherwise `0001`–`0008` in full.
+
+`0008` also folds duration repair into `save_position()` (optional fourth
+argument). It skips writes when the resume point and max position have not
+changed, and only touches `enrollments` when the resume point moves. The client
+polls YouTube every 3 seconds for a responsive UI but persists at most once per
+30 seconds (or a 15-second jump), with forced saves on pause, lesson switch, and
+unmount. Typical load is ~2 writes/minute per active student instead of 6, which
+keeps the Supabase Free plan comfortable. Before `0008` is applied, the app falls
+back to the original 3-argument `save_position()` from `0002`.
 
 ---
 
@@ -64,7 +72,7 @@ All 12 acceptance criteria in [requirements.md](./requirements.md) are implement
 
 ## 5. Remaining Before Merge
 
-1. **User:** apply `0006`–`0009` in the Supabase SQL Editor.
+1. **User:** apply `0006`–`0008` in the Supabase SQL Editor.
 2. **User:** verify the `course-thumbnails` bucket is Public and the storage/`item_progress` policies exist.
 3. **User:** ensure the test account has `profiles.role = 'admin'` or `'curator'` for admin upload checks.
 4. **User:** work through [validation.md](./validation.md) §3.

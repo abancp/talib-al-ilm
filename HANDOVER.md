@@ -4,7 +4,7 @@
 > Read this file top-to-bottom before touching anything.
 >
 > **Phase 2 is implemented.** See [HANDOVER-PHASE-2.md](./HANDOVER-PHASE-2.md)
-> for the current branch state, migrations `0006`–`0009`, quality-gate results,
+> for the current branch state, migrations `0006`–`0008`, quality-gate results,
 > and the next-agent checklist. Phase 2 completion review:
 > [specs/2026-11-27-phase-2-structure/completion.md](./specs/2026-11-27-phase-2-structure/completion.md).
 
@@ -75,7 +75,7 @@ Earlier log:
 
 ## 4. Supabase Database — Full Schema
 
-All migrations live in `supabase/migrations/`. They must be **run manually in Supabase SQL Editor** (no Supabase CLI). The user reported `0001`–`0004` already applied; `0005`–`0009` still need confirmation/execution.
+All migrations live in `supabase/migrations/`. They must be **run manually in Supabase SQL Editor** (no Supabase CLI). The user reported `0001`–`0004` already applied; `0005`–`0008` still need confirmation/execution.
 
 ### Migrations
 | File | Status |
@@ -88,9 +88,8 @@ All migrations live in `supabase/migrations/`. They must be **run manually in Su
 | `0006_phase2_discovery.sql` | **New in Phase 2 — not yet applied** |
 | `0007_course_thumbnail_storage.sql` | **New in Phase 2 — not yet applied** |
 | `0008_item_progress.sql` | **New in Phase 2 — not yet applied** |
-| `0009_report_item_duration.sql` | **New in Phase 2 — not yet applied** |
 
-**Tell the user:** "Please open the Supabase SQL Editor for `ebslogebzcimrfsobxwi` and run migrations `0006`–`0009` in order after `0001`–`0005` (or all of `0001`–`0009` if the base migrations are missing)."
+**Tell the user:** "Please open the Supabase SQL Editor for `ebslogebzcimrfsobxwi` and run migrations `0006`–`0008` in order after `0001`–`0005` (or all of `0001`–`0008` if the base migrations are missing)."
 
 ### Enums
 ```sql
@@ -310,7 +309,7 @@ Phase 2 delivered:
 - Curator taxonomy manager with guarded deletes
 - Follow-ups: thumbnails, player/course polish, per-lesson watch progress, kitab author auto-attribution, keyless playlist parser, themed scrollbars
 
-Automated gates pass. Remaining: user applies `0006`–`0009` and completes the manual checklist in [validation.md](./specs/2026-11-27-phase-2-structure/validation.md), then merge to `main`.
+Automated gates pass. Remaining: user applies `0006`–`0008` and completes the manual checklist in [validation.md](./specs/2026-11-27-phase-2-structure/validation.md), then merge to `main`.
 
 ---
 

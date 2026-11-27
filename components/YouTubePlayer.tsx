@@ -46,7 +46,7 @@ interface YouTubePlayerProps {
   videoId: string;
   startSeconds?: number;
   isAvailable?: boolean;
-  onSavePosition: (seconds: number) => void;
+  onSavePosition: (seconds: number, options?: { force?: boolean }) => void;
   onDurationReady?: (seconds: number) => void;
   onAutoComplete: () => void;
 }
@@ -125,7 +125,7 @@ export const YouTubePlayer = forwardRef<YouTubePlayerHandle, YouTubePlayerProps>
 
               if (event.data === states.PAUSED || event.data === states.ENDED) {
                 const pos = Math.floor(playerRef.current?.getCurrentTime() ?? 0);
-                callbacksRef.current.onSavePosition(pos);
+                callbacksRef.current.onSavePosition(pos, { force: true });
               }
 
               if (event.data === states.ENDED && !completedTriggeredRef.current) {
@@ -150,7 +150,7 @@ export const YouTubePlayer = forwardRef<YouTubePlayerHandle, YouTubePlayerProps>
               callbacksRef.current.onAutoComplete();
             }
           }
-        }, 10_000);
+        }, 3_000);
       }
 
       if (window.YT?.Player) {
@@ -174,7 +174,12 @@ export const YouTubePlayer = forwardRef<YouTubePlayerHandle, YouTubePlayerProps>
       return () => {
         cancelled = true;
         if (intervalId) clearInterval(intervalId);
-        playerRef.current?.destroy();
+        const player = playerRef.current;
+        if (player) {
+          const pos = Math.floor(player.getCurrentTime());
+          if (pos > 0) callbacksRef.current.onSavePosition(pos, { force: true });
+          player.destroy();
+        }
         playerRef.current = null;
       };
     }, [videoId, startSeconds, isAvailable]);

@@ -44,7 +44,6 @@ Deliver the structured discovery layer: a personal learning dashboard, public sc
    - `0006_phase2_discovery.sql` — nullable description/notes columns, `tracks.updated_at`, supporting indexes.
    - `0007_course_thumbnail_storage.sql` — public `course-thumbnails` bucket and curator write policies.
    - `0008_item_progress.sql` — per-lesson watch positions and updated `save_position()`.
-   - `0009_report_item_duration.sql` — learner-reported duration repair for older imports.
    - All migrations are executed manually by the user in the Supabase SQL Editor.
 6. **Follow-up Course UX & Discovery Fixes**
    - Selecting a kitab on a course automatically adds its `books.author` as an `Author` scholar attribution, reusing an existing scholar when present.
@@ -73,7 +72,7 @@ Deliver the structured discovery layer: a personal learning dashboard, public sc
 | Track progression | Progress + Next Up suggestion; no auto-redirect |
 | Track builder | Metadata form + ordered course list with up/down buttons |
 | Taxonomy admin | Separate routes, full CRUD, hard delete with in-use guard |
-| Database | Additive migrations `0006`–`0009`, no service-role usage |
+| Database | Additive migrations `0006`–`0008`, no service-role usage, throttled progress writes |
 | Data access | User RLS session client for all reads/writes |
 
 ---
@@ -84,7 +83,7 @@ Deliver the structured discovery layer: a personal learning dashboard, public sc
 - `GET /me` requires authentication; signed-out users are redirected to `/sign-in`.
 - Only the current user's enrollments are visible (enforced by RLS and explicit `user_id` filters).
 - Progress percentage = watched seconds / total lesson duration, using the furthest saved position in `item_progress` per lesson and treating completed lessons as fully watched; clamped to 0–100.
-- If a lesson has `duration_sec = 0`, the player reports the real YouTube duration; the live bar updates immediately and `0009` persists the repair.
+- If a lesson has `duration_sec = 0`, the player reports the real YouTube duration; the live bar updates immediately and `0008` persists the repair in the same throttled call.
 - A course counts as completed when `enrollments.completed_at IS NOT NULL`.
 - Missing/deleted courses must not crash the page; skip or render safely.
 - The page shows an empty state with a link to `/courses` when the user has no enrollments.
@@ -168,8 +167,9 @@ Deliver the structured discovery layer: a personal learning dashboard, public sc
 
 ### 3.11 Watch-based progress
 - The YouTube player saves the furthest watched position per lesson and resumes from the last position.
-- Player polling runs every 10 seconds while playing and also saves on pause/end.
-- The real duration reported by the player overrides a stored zero duration in the current session and is persisted through `report_item_duration()` when `0009` is applied.
+- Player polling runs every 3 seconds for local UI only; Supabase writes are throttled to at most one per 30 seconds (or a 15-second jump), plus forced saves on pause, lesson switch, and unmount.
+- The real duration reported by the player overrides a stored zero duration in the current session and is persisted through the same throttled `save_position()` call when `0008` is applied.
+- Unchanged positions do not write at all, keeping the free-tier database write count low.
 - Course, dashboard, and track progress bars use the same watch-derived calculation.
 
 ### 3.12 Themed scrollbars
@@ -204,7 +204,7 @@ Deliver the structured discovery layer: a personal learning dashboard, public sc
 4. Every published track renders an ordered ladder with aggregate progress and a Next Up marker.
 5. Curators can create, edit, reorder, and publish tracks from `/admin/tracks`.
 6. Curators can create, edit, and delete subjects/scholars/books/tags from four separate admin routes, with in-use deletion blocked.
-7. `0006`–`0009` apply cleanly in order after `0001`–`0005` and are documented for manual execution.
+7. `0006`–`0008` apply cleanly in order after `0001`–`0005` and are documented for manual execution.
 8. All quality gates pass.
 9. Selecting a kitab adds its author as an `Author` attribution without duplicating an already-registered scholar.
 10. A current-format YouTube playlist imports all public videos with correct durations and no API key.

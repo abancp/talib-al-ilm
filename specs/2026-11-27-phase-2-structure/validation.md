@@ -20,7 +20,6 @@ Before manual testing, open the Supabase SQL Editor for `ebslogebzcimrfsobxwi` a
 6. `supabase/migrations/0006_phase2_discovery.sql` ← **new in Phase 2**
 7. `supabase/migrations/0007_course_thumbnail_storage.sql` ← **new in Phase 2**
 8. `supabase/migrations/0008_item_progress.sql` ← **new in Phase 2**
-9. `supabase/migrations/0009_report_item_duration.sql` ← **new in Phase 2**
 
 Confirm `0006` adds:
 
@@ -36,8 +35,7 @@ Confirm `0007` creates the public `course-thumbnails` bucket and the four
 
 Confirm `0008` creates `item_progress` and replaces `save_position()`.
 
-Confirm `0009` creates `report_item_duration(uuid, int)` executable by
-`authenticated`.
+Confirm `0008` replaces `save_position()` with a 4-argument version whose fourth argument `p_duration` defaults to null. The app still falls back to the old 3-argument function until `0008` is applied.
 
 ---
 
@@ -86,7 +84,7 @@ All four checks currently pass on `feat/phase-2-structure`.
 
 ## 3. End-to-End Manual Checklist
 
-Verify with the Supabase project connected and `0006`–`0009` applied.
+Verify with the Supabase project connected and `0006`–`0008` applied.
 
 ### 3.1 My Learning Dashboard
 1. Sign in as a student with at least one enrollment.
@@ -147,12 +145,15 @@ Verify with the Supabase project connected and `0006`–`0009` applied.
 4. Confirm no YouTube API key is configured anywhere.
 
 ### 3.8 Watch Progress & Duration Repair
-1. Open a lesson with `duration_sec > 0`, move the YouTube time bar forward, wait ~10 seconds → the course progress bar increases.
+1. Open a lesson with `duration_sec > 0`, move the YouTube time bar forward, wait a few seconds → the course progress bar increases locally; a DB write follows within ~30 seconds or on pause.
 2. Pause after seeking → position is saved immediately.
 3. Open a legacy lesson with `duration_sec = 0`, play it → the lesson list shows a real duration and the progress bar moves immediately.
-4. Reload `/learn/[slug]` → the repaired duration and progress persist (requires `0009`).
+4. Reload `/learn/[slug]` → the repaired duration and progress persist (requires `0008`).
 5. Confirm the dashboard and course-detail progress bars reflect the same watch-based percentage.
 6. Confirm `Mark Complete` still marks the lesson complete and counts as fully watched.
+7. **Free-tier load check:** play a lesson for 2 minutes and confirm Supabase
+   Database logs show roughly 2–4 `save_position` calls, not one every 3 seconds;
+   pausing or switching lessons adds one immediate save.
 
 ### 3.9 Course Thumbnails & Scrollbars
 1. On `/admin/courses/[id]`, upload a JPG/PNG/WebP under 5 MB → thumbnail saves and displays in 16:9 crop.
@@ -171,10 +172,10 @@ Verify with the Supabase project connected and `0006`–`0009` applied.
 
 ## 4. Merge Readiness
 
-- ✅ Migrations `0006`–`0009` created and documented for manual execution.
+- ✅ Migrations `0006`–`0008` created and documented for manual execution.
 - ✅ `npx tsc --noEmit`, `npm run lint`, and `npm run build` all pass.
 - ✅ Follow-up fixes documented in [completion.md](./completion.md).
-- ⚠️ User must apply migrations `0006`–`0009` in the Supabase SQL Editor.
+- ⚠️ User must apply migrations `0006`–`0008` in the Supabase SQL Editor.
 - ⚠️ Manual checklist above not yet performed by the user.
 - ✅ Commits created on `feat/phase-2-structure`; working tree clean apart from user-local notes.
 - ⚠️ **Not ready to merge until the two ⚠️ items above are cleared.**

@@ -16,13 +16,13 @@
 | TypeScript | ✅ `npx tsc --noEmit` passes |
 | ESLint | ✅ `npm run lint` passes |
 | Production build | ✅ `npm run build` passes |
-| Migrations `0006`–`0009` | ⚠️ Created but **not yet applied** in Supabase |
+| Migrations `0006`–`0008` | ⚠️ Created but **not yet applied** in Supabase |
 | Manual E2E testing | ⚠️ Not yet performed |
 | Commit | ✅ Checkpoint commit on `feat/phase-2-structure` |
 | Merge to `main` | ⚠️ Pending review + manual testing |
 
 **Next action for the incoming agent:** ask the user to run migrations
-`0006`–`0009` in the Supabase SQL Editor, then work through the manual checklist in
+`0006`–`0008` in the Supabase SQL Editor, then work through the manual checklist in
 `specs/2026-11-27-phase-2-structure/validation.md` before merging.
 
 ---
@@ -144,7 +144,7 @@ Key files:
 - Keyless playlist import parses both legacy `playlistVideoRenderer` and current
   `lockupViewModel` items. Verified with the user's 10-video playlist.
 - Watch progress uses the furthest position per lesson. The player reports its
-  real duration immediately and `0009` persists repairs for zero-duration
+  real duration immediately and `0008` persists repairs for zero-duration
   legacy lessons.
 - All site-owned scrollbars follow the light/dark tokens: rounded thumb, gold
   hover, green active, and stable document gutter.
@@ -169,7 +169,6 @@ New files:
 supabase/migrations/0006_phase2_discovery.sql
 supabase/migrations/0007_course_thumbnail_storage.sql
 supabase/migrations/0008_item_progress.sql
-supabase/migrations/0009_report_item_duration.sql
 ```
 
 `0006` adds:
@@ -191,14 +190,18 @@ insert/update/delete policies and public read. It is required for the
 **Upload image** control in the course editor.
 
 `0008` adds `item_progress` (per-lesson last/furthest YouTube position) and
-replaces `save_position()` so each lesson resumes where the user stopped.
-Course progress bars now use the furthest watched position per lesson, while
-`completed_item_ids` still marks a course as finished.
+replaces `save_position()` so each lesson resumes where the user stopped. The
+function also accepts an optional fourth `p_duration` argument and repairs a
+zero duration in the same call, so no second RPC is needed. Course progress
+bars use the furthest watched position per lesson, while `completed_item_ids`
+still marks a course as finished.
 
-`0009` adds `report_item_duration(uuid, int)`, a narrow security-definer RPC
-that lets a learner report the real YouTube duration when an older import has
-`duration_sec = 0`. Without it the live progress bar still updates in the
-current session, but the repaired duration is not saved for later page loads.
+**Supabase free-tier optimisation:** the player paints progress locally every
+3 seconds, but Supabase writes are throttled to at most one per 30 seconds (or
+a 15-second forward jump), plus forced saves on pause, lesson switch, and
+unmount. Identical positions are skipped entirely, and the enrollment row is
+only touched when the resume point moves. Typical usage is ~2 writes/minute
+per active student instead of 6.
 
 **Tell the user:**
 
@@ -206,14 +209,14 @@ current session, but the repaired duration is not saved for later page loads.
 > `supabase/migrations/0006_phase2_discovery.sql`, then
 > `supabase/migrations/0007_course_thumbnail_storage.sql`, then
 > `supabase/migrations/0008_item_progress.sql`, then
-> `supabase/migrations/0009_report_item_duration.sql`, and run them in that
+> `supabase/migrations/0008_item_progress.sql`, and run them in that
 > order after `0001`–`0005`.
 
 Without `0006`, the admin tracks list will fail because it orders by
 `tracks.updated_at`, and the new taxonomy description/notes fields will not
 exist. Without `0007`, thumbnail uploads will be rejected by Storage RLS.
 Without `0008`, lesson resume positions and watch-based progress bars will not
-work. Without `0009`, durations captured while watching are not persisted.
+work, and observed durations will not be persisted.
 
 ---
 
@@ -266,7 +269,7 @@ grep -RInE "(margin|padding|border)-(left|right)|text-(left|right)|\b(left|right
 1. **No manual E2E testing yet.** All validation so far is compile/lint/build.
    The checklist in `specs/2026-11-27-phase-2-structure/validation.md` is the
    source of truth for manual verification.
-2. **`0006`–`0009` are additive but required.** Apply them before testing admin
+2. **`0006`–`0008` are additive but required.** Apply them before testing admin
    tracks, taxonomy descriptions, thumbnails, resume positions, or duration repair.
 3. **Build warning:** Next.js prints a pre-existing deprecation warning about
    the `middleware` file convention (`proxy` replacement). This was not
@@ -292,7 +295,7 @@ grep -RInE "(margin|padding|border)-(left|right)|text-(left|right)|\b(left|right
 
 ## 6. Manual Validation Checklist
 
-Run after applying `0006`–`0009`. The full checklist with follow-up items is in
+Run after applying `0006`–`0008`. The full checklist with follow-up items is in
 `specs/2026-11-27-phase-2-structure/validation.md`.
 
 ### Dashboard
@@ -354,14 +357,14 @@ Run after applying `0006`–`0009`. The full checklist with follow-up items is i
 | Track progression | Progress + Next Up; no auto-redirect |
 | Track builder | Metadata form + up/down reorder |
 | Taxonomy admin | Separate routes, full CRUD, hard delete with in-use guard |
-| Database | New migrations `0006`–`0009`; user runs them manually |
+| Database | New migrations `0006`–`0008`; user runs them manually |
 | Data access | User RLS session client; no service role |
 
 ---
 
 ## 8. Next Steps
 
-1. **Apply `0006`–`0009`** in the Supabase SQL Editor.
+1. **Apply `0006`–`0008`** in the Supabase SQL Editor.
 2. **Run the manual checklist** in `specs/2026-11-27-phase-2-structure/validation.md`.
 3. Fix any issues found, then re-run:
    ```bash
@@ -381,7 +384,7 @@ Run after applying `0006`–`0009`. The full checklist with follow-up items is i
 
 - ✅ All four Phase 2 sub-features and all follow-up fixes are implemented.
 - ✅ Quality gates and CSS logical-property audit pass.
-- ⚠️ `0006`–`0009` must be applied by the user in Supabase.
+- ⚠️ `0006`–`0008` must be applied by the user in Supabase.
 - ⚠️ Manual E2E checklist must be completed before merge.
 - ⚠️ Merge to `main` is still pending.
 

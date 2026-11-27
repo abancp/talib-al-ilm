@@ -23,6 +23,19 @@ interface LearnWorkspaceProps {
   userId: string;
 }
 
+function nowMs(): number {
+  return Date.now();
+}
+
+function isMissingDurationArg(error: { code?: string; message?: string }): boolean {
+  return (
+    error.code === '42883' ||
+    /does not exist|could not find the function|unexpected named parameter/i.test(
+      error.message ?? '',
+    )
+  );
+}
+
 export function LearnWorkspace({
   course,
   items,
@@ -33,6 +46,7 @@ export function LearnWorkspace({
   userId,
 }: LearnWorkspaceProps) {
   const playerRef = useRef<YouTubePlayerHandle>(null);
+  const lastPersistedRef = useRef({ itemId: '', at: 0, position: -1 });
   const [activeItemId, setActiveItemId] = useState(initialItemId);
   const [startSec, setStartSec] = useState(initialPositionSec);
   const [completedIds, setCompletedIds] = useState<string[]>(initialCompletedIds);
@@ -54,9 +68,14 @@ export function LearnWorkspace({
     completedIds,
   );
 
-  async function savePosition(seconds: number) {
+  async function savePosition(
+    seconds: number,
+    options?: { force?: boolean; duration?: number },
+  ) {
     if (!activeItem) return;
     const position = Math.max(0, Math.floor(seconds));
+
+    // Always update local UI; persist only when it is worth a DB write.
     setPositions((previous) => {
       const current = previous[activeItem.id] ?? { last: 0, max: 0 };
       return {
@@ -67,12 +86,47 @@ export function LearnWorkspace({
         },
       };
     });
+
+    const now = nowMs();
+    const last = lastPersistedRef.current;
+    // Only a freshly reported duration justifies an extra write; an override
+    // already persisted earlier must not defeat the throttle on every tick.
+    const duration = options?.duration ?? 0;
+    const sameItem = last.itemId === activeItem.id;
+    const elapsed = now - last.at;
+    const moved = Math.abs(position - last.position);
+
+    if (
+      !options?.force &&
+      sameItem &&
+      elapsed < 30_000 &&
+      moved < 15 &&
+      !duration
+    ) {
+      return;
+    }
+
+    lastPersistedRef.current = { itemId: activeItem.id, at: now, position };
+
     const supabase = createClient();
-    await supabase.rpc('save_position', {
+    let { error } = await supabase.rpc('save_position', {
       p_course: course.id,
       p_item: activeItem.id,
       p_position: position,
+      p_duration: duration || durationOverrides[activeItem.id] || null,
     });
+
+    // Before migration 0008 is applied, only the 3-argument function exists.
+    if (error && isMissingDurationArg(error)) {
+      const fallback = await supabase.rpc('save_position', {
+        p_course: course.id,
+        p_item: activeItem.id,
+        p_position: position,
+      });
+      error = fallback.error;
+    }
+
+    if (error) console.error('save_position failed', error.message);
   }
 
   function handleDurationReady(seconds: number) {
@@ -84,11 +138,8 @@ export function LearnWorkspace({
         ? previous
         : { ...previous, [activeItem.id]: duration },
     );
-    const supabase = createClient();
-    void supabase.rpc('report_item_duration', {
-      p_item: activeItem.id,
-      p_duration: duration,
-    });
+    const current = positions[activeItem.id]?.last ?? 0;
+    void savePosition(current, { force: true, duration });
   }
 
   const setItemProgress = useCallback(
@@ -113,7 +164,7 @@ export function LearnWorkspace({
   function selectLesson(item: CourseItem) {
     const current = playerRef.current?.getCurrentTime() ?? 0;
     if (current > 0) {
-      void savePosition(current);
+      void savePosition(current, { force: true });
     }
     const saved = positions[item.id]?.last ?? 0;
     const duration = durationOverrides[item.id] || item.duration_sec;
