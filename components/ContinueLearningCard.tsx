@@ -7,12 +7,20 @@ import { paceMessage } from '@/lib/activity';
 interface ContinueLearningCardProps {
   entry: LearningCourse;
   today: string;
+  nextItemId?: string | null;
+  nextItemTitle?: string | null;
 }
 
-export function ContinueLearningCard({ entry, today }: ContinueLearningCardProps) {
+export function ContinueLearningCard({
+  entry,
+  today,
+  nextItemId,
+  nextItemTitle,
+}: ContinueLearningCardProps) {
   const remaining = Math.max(0, entry.course.item_count - entry.completedCount);
-  const href = entry.enrollment.last_item_id
-    ? `/learn/${entry.course.slug}?item=${entry.enrollment.last_item_id}`
+  const targetItemId = nextItemId ?? entry.enrollment.last_item_id;
+  const href = targetItemId
+    ? `/learn/${entry.course.slug}?item=${targetItemId}`
     : `/learn/${entry.course.slug}`;
 
   return (
@@ -24,9 +32,9 @@ export function ContinueLearningCard({ entry, today }: ContinueLearningCardProps
           <h2 dir="auto" lang={entry.course.language} className="font-en-display text-xl font-semibold text-ink">
             {entry.course.title}
           </h2>
-          {entry.lastItemTitle && (
+          {(nextItemTitle ?? entry.lastItemTitle) && (
             <p className="text-sm text-ink-muted">
-              Next: <span className="text-ink">{entry.lastItemTitle}</span>
+              Next: <span className="text-ink">{nextItemTitle ?? entry.lastItemTitle}</span>
             </p>
           )}
           <p className="text-xs text-ink-muted">

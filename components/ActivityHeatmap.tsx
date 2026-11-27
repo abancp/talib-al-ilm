@@ -6,6 +6,7 @@ import { addDays, heatmapLevel, type ActivityDay } from '@/lib/activity';
 interface ActivityHeatmapProps {
   days: ActivityDay[];
   restDays: string[];
+  availableRest: number;
   today: string;
   weekStart: number;
 }
@@ -30,7 +31,13 @@ function shortDate(day: string): string {
   }).format(parseDay(day));
 }
 
-export function ActivityHeatmap({ days, restDays, today, weekStart }: ActivityHeatmapProps) {
+export function ActivityHeatmap({
+  days,
+  restDays,
+  availableRest,
+  today,
+  weekStart,
+}: ActivityHeatmapProps) {
   const years = useMemo(() => {
     const values = days.map((row) => Number(row.day.slice(0, 4)));
     values.push(Number(today.slice(0, 4)));
@@ -97,7 +104,11 @@ export function ActivityHeatmap({ days, restDays, today, weekStart }: ActivityHe
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-en-display text-xl font-semibold text-ink">Study activity</h2>
-          <p className="text-xs text-ink-muted">Every square is one day of learning.</p>
+          <p className="text-xs text-ink-muted">
+            {availableRest > 0
+              ? `${availableRest} earned rest day${availableRest === 1 ? '' : 's'} available.`
+              : 'Every six active days earns one rest day.'}
+          </p>
         </div>
         <label className="flex items-center gap-2 text-xs text-ink-muted">
           Year

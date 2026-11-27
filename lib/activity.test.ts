@@ -24,6 +24,14 @@ describe('pointsForDay', () => {
   it('matches the custom plan examples', () => {
     expect(
       pointsForDay({
+        seconds_watched: 20,
+        lessons_completed: 0,
+        notes_written: 0,
+        courses_completed: 0,
+      }),
+    ).toBe(0);
+    expect(
+      pointsForDay({
         seconds_watched: 1_200,
         lessons_completed: 0,
         notes_written: 0,
@@ -114,6 +122,11 @@ describe('computeStreaks with earned rest days', () => {
   it('does not let today break yesterday', () => {
     const days = [day('2026-11-01'), day('2026-11-02'), day('2026-11-03')];
     expect(computeStreaks(days, '2026-11-04').current).toBe(3);
+  });
+
+  it('crosses a year boundary', () => {
+    const days = [day('2025-12-31'), day('2026-01-01'), day('2026-01-02')];
+    expect(computeStreaks(days, '2026-01-02').current).toBe(3);
   });
 });
 

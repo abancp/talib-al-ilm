@@ -5,6 +5,7 @@ import { getActivitySummary } from '@/lib/activity-data';
 import { dayDifference } from '@/lib/activity';
 import { LearningCourseCard } from '@/components/LearningCourseCard';
 import { ContinueLearningCard } from '@/components/ContinueLearningCard';
+import { CourseTargetDate } from '@/components/CourseTargetDate';
 import { ProgressRing } from '@/components/ProgressRing';
 import { EmptyState } from '@/components/EmptyState';
 import { Link } from '@/lib/i18n/routing';
@@ -79,6 +80,22 @@ export default async function MyLearningPage({
   const completed = entries.filter((entry) => Boolean(entry.enrollment.completed_at));
   const lessonsCompleted = entries.reduce((total, entry) => total + entry.completedCount, 0);
   const continueEntry = inProgress.find((entry) => entry.enrollment.last_item_id) ?? inProgress[0] ?? null;
+
+  let nextItemId: string | null = null;
+  let nextItemTitle: string | null = null;
+  if (continueEntry) {
+    const { data: itemRowsData } = await supabase
+      .from('course_items')
+      .select('id, title, position')
+      .eq('course_id', continueEntry.course.id)
+      .order('position', { ascending: true });
+    const itemRows = (itemRowsData as { id: string; title: string; position: number }[] | null) ?? [];
+    const done = new Set(continueEntry.enrollment.completed_item_ids ?? []);
+    const firstUndone = itemRows.find((item) => !done.has(item.id)) ?? null;
+    nextItemId = firstUndone?.id ?? continueEntry.enrollment.last_item_id ?? null;
+    nextItemTitle = firstUndone?.title ?? continueEntry.lastItemTitle ?? null;
+  }
+
   const nextSuggested = inProgress.find((entry) => entry.course.id !== continueEntry?.course.id) ?? null;
   const idleEntry =
     inProgress.find(
@@ -130,7 +147,14 @@ export default async function MyLearningPage({
         </div>
       )}
 
-      {continueEntry && <ContinueLearningCard entry={continueEntry} today={summary.today} />}
+      {continueEntry && (
+        <ContinueLearningCard
+          entry={continueEntry}
+          today={summary.today}
+          nextItemId={nextItemId}
+          nextItemTitle={nextItemTitle}
+        />
+      )}
 
       <section className="grid gap-5 lg:grid-cols-[auto_minmax(0,1fr)]">
         <div className="flex items-center gap-4 rounded-[var(--radius)] border border-line bg-surface p-5">
@@ -159,6 +183,14 @@ export default async function MyLearningPage({
             <Link href={`/learn/${nextSuggested.course.slug}`} className="text-sm font-medium text-green hover:underline">
               Open {nextSuggested.course.title} →
             </Link>
+          )}
+          {continueEntry && (
+            <div className="mt-3 border-t border-line pt-3">
+              <CourseTargetDate
+                courseId={continueEntry.course.id}
+                initialDate={continueEntry.enrollment.target_date}
+              />
+            </div>
           )}
         </div>
       </section>

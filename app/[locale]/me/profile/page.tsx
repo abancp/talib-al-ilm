@@ -111,6 +111,7 @@ export default async function ProfilePage({
       <ActivityHeatmap
         days={summary.days}
         restDays={summary.streak.restDays}
+        availableRest={summary.streak.availableRest}
         today={summary.today}
         weekStart={profile.week_start ?? 0}
       />
