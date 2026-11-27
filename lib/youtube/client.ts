@@ -1,0 +1,182 @@
+export interface YouTubeImportedItem {
+  position: number;
+  youtube_video_id: string;
+  title: string;
+  duration_sec: number;
+  is_available: boolean;
+}
+
+export interface YouTubePlaylistImport {
+  playlistId: string;
+  title: string;
+  description: string;
+  coverUrl: string | null;
+  items: YouTubeImportedItem[];
+}
+
+export function extractVideoId(input: string): string | null {
+  const trimmed = input.trim();
+  if (!trimmed) return null;
+
+  if (/^[A-Za-z0-9_-]{11}$/.test(trimmed)) {
+    return trimmed;
+  }
+
+  try {
+    const url = new URL(trimmed);
+    const v = url.searchParams.get('v');
+    if (v && /^[A-Za-z0-9_-]{11}$/.test(v)) return v;
+
+    if (url.hostname === 'youtu.be') {
+      const seg = url.pathname.replace(/^\//, '').split('/')[0];
+      if (seg && /^[A-Za-z0-9_-]{11}$/.test(seg)) return seg;
+    }
+
+    const match = url.pathname.match(/\/(?:embed|shorts|live)\/([A-Za-z0-9_-]{11})/);
+    if (match) return match[1];
+  } catch {
+    return null;
+  }
+
+  return null;
+}
+
+export function extractPlaylistId(input: string): string | null {
+  const trimmed = input.trim();
+  if (!trimmed) return null;
+
+  if (/^[A-Za-z0-9_-]{10,}$/.test(trimmed) && !trimmed.includes('/')) {
+    return trimmed;
+  }
+
+  try {
+    const url = new URL(trimmed);
+    const listParam = url.searchParams.get('list');
+    if (listParam && /^[A-Za-z0-9_-]{10,}$/.test(listParam)) {
+      return listParam;
+    }
+  } catch {
+    return null;
+  }
+
+  return null;
+}
+
+export async function fetchVideoOEmbed(
+  videoId: string,
+): Promise<{ title: string; thumbnailUrl: string | null }> {
+  try {
+    const res = await fetch(
+      `https://www.youtube.com/oembed?url=${encodeURIComponent(`https://www.youtube.com/watch?v=${videoId}`)}&format=json`,
+      { cache: 'no-store' },
+    );
+    if (!res.ok) {
+      return { title: `Lesson (${videoId})`, thumbnailUrl: null };
+    }
+    const data = (await res.json()) as { title?: string; thumbnail_url?: string };
+    return {
+      title: data.title?.trim() || `Lesson (${videoId})`,
+      thumbnailUrl: data.thumbnail_url ?? null,
+    };
+  } catch {
+    return { title: `Lesson (${videoId})`, thumbnailUrl: null };
+  }
+}
+
+function collectPlaylistVideos(
+  node: unknown,
+  out: Array<{ videoId: string; title: string; durationSec: number }>,
+  seen: Set<string>,
+) {
+  if (!node || typeof node !== 'object') return;
+  if (Array.isArray(node)) {
+    for (const item of node) collectPlaylistVideos(item, out, seen);
+    return;
+  }
+
+  const record = node as Record<string, unknown>;
+  const renderer = record.playlistVideoRenderer as Record<string, unknown> | undefined;
+  if (renderer && typeof renderer.videoId === 'string') {
+    const videoId = renderer.videoId;
+    if (!seen.has(videoId)) {
+      seen.add(videoId);
+      const titleObj = renderer.title as { runs?: Array<{ text?: string }>; simpleText?: string } | undefined;
+      const title =
+        titleObj?.runs?.map((r) => r.text ?? '').join('').trim() ||
+        titleObj?.simpleText?.trim() ||
+        `Lesson (${videoId})`;
+      const durationSec = Number(renderer.lengthSeconds ?? 0) || 0;
+      out.push({ videoId, title, durationSec });
+    }
+  }
+
+  for (const val of Object.values(record)) {
+    if (val && typeof val === 'object') {
+      collectPlaylistVideos(val, out, seen);
+    }
+  }
+}
+
+export async function fetchPlaylistKeyless(
+  playlistUrlOrId: string,
+): Promise<YouTubePlaylistImport> {
+  const playlistId = extractPlaylistId(playlistUrlOrId);
+  if (!playlistId) {
+    throw new Error('Invalid YouTube playlist URL or ID.');
+  }
+
+  const res = await fetch(
+    `https://www.youtube.com/playlist?list=${encodeURIComponent(playlistId)}`,
+    {
+      headers: {
+        'Accept-Language': 'en-US,en;q=0.9',
+        'User-Agent':
+          'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+      },
+      cache: 'no-store',
+    },
+  );
+
+  if (!res.ok) {
+    throw new Error(`Could not load YouTube playlist page (${res.status}). Try pasting video URLs directly.`);
+  }
+
+  const html = await res.text();
+  const dataMatch = html.match(/var ytInitialData\s*=\s*(\{[\s\S]*?\});\s*<\/script>/);
+  if (!dataMatch) {
+    throw new Error('Could not parse playlist data from YouTube. Try pasting video URLs directly.');
+  }
+
+  const ytData = JSON.parse(dataMatch[1]) as {
+    metadata?: {
+      playlistMetadataRenderer?: {
+        title?: string;
+        description?: string;
+      };
+    };
+  };
+
+  const collected: Array<{ videoId: string; title: string; durationSec: number }> = [];
+  collectPlaylistVideos(ytData, collected, new Set());
+
+  if (collected.length === 0) {
+    throw new Error('No public videos found in this playlist. Try pasting video URLs directly.');
+  }
+
+  const meta = ytData.metadata?.playlistMetadataRenderer;
+  const firstId = collected[0].videoId;
+
+  return {
+    playlistId,
+    title: meta?.title?.trim() || 'Untitled Course',
+    description: meta?.description?.trim() || '',
+    coverUrl: `https://i.ytimg.com/vi/${firstId}/hqdefault.jpg`,
+    items: collected.map((v, idx) => ({
+      position: idx + 1,
+      youtube_video_id: v.videoId,
+      title: v.title,
+      duration_sec: v.durationSec,
+      is_available: true,
+    })),
+  };
+}
