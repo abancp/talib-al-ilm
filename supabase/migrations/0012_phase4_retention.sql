@@ -190,22 +190,26 @@ begin
     from notes
     where user_id = p_user and char_length(coalesce(body_md, '')) >= 20
   ),
+  track_levels as (
+    select tc.track_id, tc.level, count(*) as total, count(e.course_id) as done
+    from track_courses tc
+    join courses c on c.id = tc.course_id and c.status = 'published'
+    left join enrollments e
+      on e.course_id = tc.course_id
+     and e.user_id = p_user
+     and e.completion_awarded_at is not null
+    group by tc.track_id, tc.level
+  ),
   track_badges as (
     select
       bool_or(total > 0 and done = total) as any_level_done,
-      bool_or(total > 0 and done = total and level_count = 1) as any_track_done
+      bool_or(track_total > 0 and track_done = track_total) as any_track_done
     from (
-      select tc.track_id, tc.level, count(*) as total,
-             count(e.course_id) as done,
-             count(distinct tc.level) over (partition by tc.track_id) as level_count
-      from track_courses tc
-      join courses c on c.id = tc.course_id and c.status = 'published'
-      left join enrollments e
-        on e.course_id = tc.course_id
-       and e.user_id = p_user
-       and e.completion_awarded_at is not null
-      group by tc.track_id, tc.level
-    ) levels
+      select l.total, l.done,
+             sum(l.total) over (partition by l.track_id) as track_total,
+             sum(l.done) over (partition by l.track_id) as track_done
+      from track_levels l
+    ) tracks
   ),
   m as (
     select
@@ -219,11 +223,19 @@ begin
       coalesce(track_badges.any_track_done, false) as any_track_done,
       p_course is not null and exists (
         select 1
-        from completed_lessons cl
-        join course_items ci on ci.id = cl.item_id
-        where cl.user_id = p_user
-          and ci.course_id = p_course
-          and cl.first_completed_at <= now() - interval '30 days'
+        from enrollments e
+        where e.user_id = p_user
+          and e.course_id = p_course
+          and e.completed_at is not null
+          and e.completed_at >= now() - interval '7 days'
+          and exists (
+            select 1
+            from completed_lessons cl
+            join course_items ci on ci.id = cl.item_id
+            where cl.user_id = p_user
+              and ci.course_id = p_course
+              and cl.first_completed_at <= e.completed_at - interval '30 days'
+          )
       ) as early_return
     from totals, course_stats, note_stats, track_badges
   )
@@ -420,7 +432,8 @@ create trigger notes_activity_points
   after insert on notes
   for each row execute function notes_activity_points();
 
-create or replace function enrollments_completion_activity()
+-- Stamp first, then award after the row is visible to check_badges.
+create or replace function enrollments_completion_stamp()
 returns trigger
 language plpgsql
 security definer
@@ -432,6 +445,22 @@ begin
      and new.completed_at is not null
      and new.completion_awarded_at is null then
     new.completion_awarded_at := now();
+  end if;
+  return new;
+end;
+$$;
+
+create or replace function enrollments_completion_activity()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if tg_op = 'UPDATE'
+     and old.completed_at is null
+     and new.completed_at is not null
+     and new.completion_awarded_at is not null then
     insert into daily_activity (user_id, day, courses_completed, last_course_id)
     values (new.user_id, local_day(new.user_id), 1, new.course_id)
     on conflict (user_id, day) do update
@@ -443,9 +472,13 @@ begin
 end;
 $$;
 
+drop trigger if exists enrollments_completion_stamp on enrollments;
 drop trigger if exists enrollments_completion_activity on enrollments;
-create trigger enrollments_completion_activity
+create trigger enrollments_completion_stamp
   before update on enrollments
+  for each row execute function enrollments_completion_stamp();
+create trigger enrollments_completion_activity
+  after update on enrollments
   for each row execute function enrollments_completion_activity();
 
 create or replace function set_course_target_date(p_course uuid, p_date date)
@@ -539,6 +572,7 @@ create policy completed_lessons_own_read on completed_lessons
 revoke all on daily_activity, user_badges, completed_lessons from public, anon, authenticated;
 grant select on daily_activity, user_badges, completed_lessons to authenticated;
 revoke all on function notes_activity_points() from public;
+revoke all on function enrollments_completion_stamp() from public;
 revoke all on function enrollments_completion_activity() from public;
 
 -- ---------------------------------------------------------------------------
