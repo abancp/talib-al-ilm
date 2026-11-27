@@ -2,6 +2,10 @@
 
 > Generated: 2026-11-27 · For the incoming agent taking over development.
 > Read this file top-to-bottom before touching anything.
+>
+> **Phase 2 is implemented.** See [HANDOVER-PHASE-2.md](./HANDOVER-PHASE-2.md)
+> for the current branch state, migration `0006`, quality-gate results, and the
+> next-agent checklist.
 
 ---
 

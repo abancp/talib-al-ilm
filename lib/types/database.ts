@@ -34,6 +34,7 @@ export interface Subject {
   name_en: string;
   name_ml: string | null;
   name_ar: string | null;
+  description: string | null;
   position: number;
 }
 
@@ -44,6 +45,7 @@ export interface Scholar {
   name_ml: string | null;
   name_ar: string | null;
   bio: string | null;
+  notes: string | null;
   channel_url: string | null;
 }
 
@@ -56,6 +58,7 @@ export interface Book {
   author: string | null;
   original_language: string;
   subject_id: string | null;
+  description: string | null;
 }
 
 export interface Tag {
@@ -64,6 +67,7 @@ export interface Tag {
   label_en: string;
   label_ml: string | null;
   label_ar: string | null;
+  description: string | null;
 }
 
 export interface Course {
@@ -98,6 +102,26 @@ export interface CourseItem {
   is_available: boolean;
 }
 
+export interface Track {
+  id: string;
+  slug: string;
+  subject_id: string | null;
+  title: string;
+  description: string | null;
+  cover_url: string | null;
+  status: CourseStatus;
+  position: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TrackCourse {
+  track_id: string;
+  course_id: string;
+  level: CourseLevel;
+  position: number;
+}
+
 export interface Enrollment {
   user_id: string;
   course_id: string;
@@ -128,6 +152,22 @@ export const LEVEL_LABELS: Record<CourseLevel, string> = {
   intermediate: 'Intermediate',
   advanced: 'Advanced',
   specialist: 'Specialist',
+};
+
+export const LEVEL_ORDER: CourseLevel[] = [
+  'foundation',
+  'beginner',
+  'intermediate',
+  'advanced',
+  'specialist',
+];
+
+export const LEVEL_RANK: Record<CourseLevel, number> = {
+  foundation: 0,
+  beginner: 1,
+  intermediate: 2,
+  advanced: 3,
+  specialist: 4,
 };
 
 export const FORMAT_LABELS: Record<CourseFormat, string> = {

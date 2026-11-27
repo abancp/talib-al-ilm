@@ -1,5 +1,6 @@
 import { requireCurator } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
+import { AdminNav } from '@/components/admin/AdminNav';
 import { Link } from '@/lib/i18n/routing';
 import { formatDuration, LANGUAGE_LABELS, LEVEL_LABELS, type Course } from '@/lib/types/database';
 
@@ -21,6 +22,8 @@ export default async function AdminDashboardPage({
 
   return (
     <div className="space-y-8">
+      <AdminNav active="courses" />
+
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="meta-label text-gold">Curator Workspace</p>

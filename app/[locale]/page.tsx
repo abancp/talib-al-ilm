@@ -1,7 +1,10 @@
 import { getLocale, getTranslations } from 'next-intl/server';
 import { Link } from '@/lib/i18n/routing';
+import { getCurrentUser } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
+import { getContinueLearning, type LearningCourse } from '@/lib/learning';
 import { CourseCard, type CourseCardData } from '@/components/CourseCard';
+import { LearningCourseCard } from '@/components/LearningCourseCard';
 import type { Course } from '@/lib/types/database';
 
 export default async function HomePage() {
@@ -16,7 +19,9 @@ export default async function HomePage() {
         ? 'font-ml-display'
         : 'font-en-display';
 
+  const currentUser = await getCurrentUser();
   let latestCourses: CourseCardData[] = [];
+  let continueLearning: LearningCourse[] = [];
   try {
     const supabase = await createClient();
     const { data } = await supabase.rpc('search_courses', {
@@ -24,6 +29,10 @@ export default async function HomePage() {
       p_offset: 0,
     });
     latestCourses = ((data as Course[] | null) ?? []).map((c) => ({ ...c }));
+
+    if (currentUser) {
+      continueLearning = await getContinueLearning(supabase, currentUser.userId, 3);
+    }
   } catch {
     // Graceful fallback when Supabase env vars are not yet configured
   }
@@ -48,6 +57,22 @@ export default async function HomePage() {
           </Link>
         </div>
       </section>
+
+      {continueLearning.length > 0 && (
+        <section className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="font-en-display text-2xl font-semibold text-ink">Continue Learning</h2>
+            <Link href="/me" className="text-sm text-green hover:underline">
+              My Learning →
+            </Link>
+          </div>
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {continueLearning.map((entry) => (
+              <LearningCourseCard key={entry.course.id} entry={entry} compact />
+            ))}
+          </div>
+        </section>
+      )}
 
       {latestCourses.length > 0 ? (
         <section className="space-y-4">

@@ -69,13 +69,30 @@ export default async function LocaleLayout({
                   <Link href="/" className="text-xl font-semibold tracking-normal text-green">
                     {tSite('name')}
                   </Link>
-                  <nav className="flex items-center gap-5 text-sm text-ink-muted">
+                  <nav className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-ink-muted">
                     <Link href="/" className="hover:text-ink">
                       {tNav('home')}
                     </Link>
                     <Link href="/courses" className="hover:text-ink">
                       {tNav('catalog')}
                     </Link>
+                    <Link href="/tracks" className="hover:text-ink">
+                      {tNav('tracks')}
+                    </Link>
+                    <Link href="/scholars" className="hover:text-ink">
+                      {tNav('scholars')}
+                    </Link>
+                    <Link href="/books" className="hover:text-ink">
+                      {tNav('books')}
+                    </Link>
+                    <Link href="/tags" className="hover:text-ink">
+                      {tNav('tags')}
+                    </Link>
+                    {authUser && (
+                      <Link href="/me" className="hover:text-ink">
+                        {tNav('myLearning')}
+                      </Link>
+                    )}
                   </nav>
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
