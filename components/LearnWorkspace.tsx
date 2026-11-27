@@ -37,11 +37,16 @@ export function LearnWorkspace({
   const [startSec, setStartSec] = useState(initialPositionSec);
   const [completedIds, setCompletedIds] = useState<string[]>(initialCompletedIds);
   const [positions, setPositions] = useState(initialPositions);
+  const [durationOverrides, setDurationOverrides] = useState<Record<string, number>>({});
 
-  const activeItem = items.find((i) => i.id === activeItemId) ?? items[0];
+  const effectiveItems = items.map((item) => ({
+    ...item,
+    duration_sec: durationOverrides[item.id] || item.duration_sec,
+  }));
+  const activeItem = effectiveItems.find((i) => i.id === activeItemId) ?? effectiveItems[0];
   const completedSet = new Set(completedIds);
   const progressPct = watchProgressPct(
-    items,
+    effectiveItems,
     Object.entries(positions).map(([item_id, value]) => ({
       item_id,
       max_position_sec: value.max,
@@ -49,29 +54,42 @@ export function LearnWorkspace({
     completedIds,
   );
 
-  const savePosition = useCallback(
-    async (seconds: number) => {
-      if (!activeItem) return;
-      const position = Math.max(0, Math.floor(seconds));
-      setPositions((previous) => {
-        const current = previous[activeItem.id] ?? { last: 0, max: 0 };
-        return {
-          ...previous,
-          [activeItem.id]: {
-            last: position,
-            max: Math.max(current.max, position),
-          },
-        };
-      });
-      const supabase = createClient();
-      await supabase.rpc('save_position', {
-        p_course: course.id,
-        p_item: activeItem.id,
-        p_position: position,
-      });
-    },
-    [course.id, activeItem],
-  );
+  async function savePosition(seconds: number) {
+    if (!activeItem) return;
+    const position = Math.max(0, Math.floor(seconds));
+    setPositions((previous) => {
+      const current = previous[activeItem.id] ?? { last: 0, max: 0 };
+      return {
+        ...previous,
+        [activeItem.id]: {
+          last: position,
+          max: Math.max(current.max, position),
+        },
+      };
+    });
+    const supabase = createClient();
+    await supabase.rpc('save_position', {
+      p_course: course.id,
+      p_item: activeItem.id,
+      p_position: position,
+    });
+  }
+
+  function handleDurationReady(seconds: number) {
+    if (!activeItem) return;
+    const duration = Math.floor(seconds);
+    if (duration <= 0) return;
+    setDurationOverrides((previous) =>
+      previous[activeItem.id] === duration
+        ? previous
+        : { ...previous, [activeItem.id]: duration },
+    );
+    const supabase = createClient();
+    void supabase.rpc('report_item_duration', {
+      p_item: activeItem.id,
+      p_duration: duration,
+    });
+  }
 
   const setItemProgress = useCallback(
     async (itemId: string, done: boolean) => {
@@ -98,8 +116,9 @@ export function LearnWorkspace({
       void savePosition(current);
     }
     const saved = positions[item.id]?.last ?? 0;
+    const duration = durationOverrides[item.id] || item.duration_sec;
     setActiveItemId(item.id);
-    setStartSec(saved >= item.duration_sec ? 0 : saved);
+    setStartSec(duration > 0 && saved >= duration ? 0 : saved);
   }
 
   if (!activeItem) {
@@ -146,6 +165,7 @@ export function LearnWorkspace({
             startSeconds={startSec}
             isAvailable={activeItem.is_available}
             onSavePosition={savePosition}
+            onDurationReady={handleDurationReady}
             onAutoComplete={() => {
               void setItemProgress(activeItem.id, true);
             }}
@@ -177,7 +197,7 @@ export function LearnWorkspace({
           <div className="space-y-2">
             <h3 className="text-sm font-semibold text-ink">Course Lessons</h3>
             <div className="max-h-80 divide-y divide-line overflow-y-auto rounded-[var(--radius)] border border-line bg-surface">
-              {items.map((item) => {
+              {effectiveItems.map((item) => {
                 const active = item.id === activeItem.id;
                 const done = completedSet.has(item.id);
                 const watchedSec = positions[item.id]?.max ?? 0;

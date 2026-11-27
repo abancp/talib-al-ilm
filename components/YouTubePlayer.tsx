@@ -28,6 +28,7 @@ interface YTGlobal {
     },
   ) => YTPlayerInstance;
   PlayerState: {
+    CUED?: number;
     ENDED: number;
     PLAYING: number;
     PAUSED: number;
@@ -46,22 +47,30 @@ interface YouTubePlayerProps {
   startSeconds?: number;
   isAvailable?: boolean;
   onSavePosition: (seconds: number) => void;
+  onDurationReady?: (seconds: number) => void;
   onAutoComplete: () => void;
 }
 
 export const YouTubePlayer = forwardRef<YouTubePlayerHandle, YouTubePlayerProps>(
   function YouTubePlayer(
-    { videoId, startSeconds = 0, isAvailable = true, onSavePosition, onAutoComplete },
+    {
+      videoId,
+      startSeconds = 0,
+      isAvailable = true,
+      onSavePosition,
+      onDurationReady,
+      onAutoComplete,
+    },
     ref,
   ) {
     const containerRef = useRef<HTMLDivElement>(null);
     const playerRef = useRef<YTPlayerInstance | null>(null);
     const completedTriggeredRef = useRef(false);
-    const callbacksRef = useRef({ onSavePosition, onAutoComplete });
+    const callbacksRef = useRef({ onSavePosition, onDurationReady, onAutoComplete });
 
     useEffect(() => {
-      callbacksRef.current = { onSavePosition, onAutoComplete };
-    }, [onSavePosition, onAutoComplete]);
+      callbacksRef.current = { onSavePosition, onDurationReady, onAutoComplete };
+    }, [onSavePosition, onDurationReady, onAutoComplete]);
 
     useImperativeHandle(ref, () => ({
       seekTo(seconds: number) {
@@ -78,6 +87,16 @@ export const YouTubePlayer = forwardRef<YouTubePlayerHandle, YouTubePlayerProps>
 
       let intervalId: ReturnType<typeof setInterval> | null = null;
       let cancelled = false;
+      let reportedDuration = 0;
+
+      function reportDuration(player: YTPlayerInstance | null) {
+        if (!player) return;
+        const duration = Math.floor(player.getDuration());
+        if (duration > 0 && duration !== reportedDuration) {
+          reportedDuration = duration;
+          callbacksRef.current.onDurationReady?.(duration);
+        }
+      }
 
       function initPlayer() {
         if (cancelled || !containerRef.current || !window.YT?.Player) return;
@@ -93,9 +112,16 @@ export const YouTubePlayer = forwardRef<YouTubePlayerHandle, YouTubePlayerProps>
             modestbranding: 1,
           },
           events: {
+            onReady() {
+              reportDuration(playerRef.current);
+            },
             onStateChange(event) {
               const states = window.YT?.PlayerState;
               if (!states) return;
+
+              if (event.data === states.PLAYING || event.data === states.CUED) {
+                reportDuration(playerRef.current);
+              }
 
               if (event.data === states.PAUSED || event.data === states.ENDED) {
                 const pos = Math.floor(playerRef.current?.getCurrentTime() ?? 0);
@@ -114,6 +140,7 @@ export const YouTubePlayer = forwardRef<YouTubePlayerHandle, YouTubePlayerProps>
           const player = playerRef.current;
           const states = window.YT?.PlayerState;
           if (!player || !states) return;
+          reportDuration(player);
           if (player.getPlayerState() === states.PLAYING) {
             const current = Math.floor(player.getCurrentTime());
             const duration = player.getDuration();
@@ -123,7 +150,7 @@ export const YouTubePlayer = forwardRef<YouTubePlayerHandle, YouTubePlayerProps>
               callbacksRef.current.onAutoComplete();
             }
           }
-        }, 20_000);
+        }, 10_000);
       }
 
       if (window.YT?.Player) {

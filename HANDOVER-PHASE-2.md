@@ -15,14 +15,13 @@
 | TypeScript | ✅ `npx tsc --noEmit` passes |
 | ESLint | ✅ `npm run lint` passes |
 | Production build | ✅ `npm run build` passes |
-| Migration `0006` | ⚠️ Created but **not yet applied** in Supabase |
+| Migrations `0006`–`0009` | ⚠️ Created but **not yet applied** in Supabase |
 | Manual E2E testing | ⚠️ Not yet performed |
 | Commit | ✅ Checkpoint commit on `feat/phase-2-structure` |
 | Merge to `main` | ⚠️ Pending review + manual testing |
 
-**Next action for the incoming agent:** ask the user to run
-`supabase/migrations/0006_phase2_discovery.sql` in the Supabase SQL Editor, then
-work through the manual checklist in
+**Next action for the incoming agent:** ask the user to run migrations
+`0006`–`0009` in the Supabase SQL Editor, then work through the manual checklist in
 `specs/2026-11-27-phase-2-structure/validation.md` before merging.
 
 ---
@@ -143,6 +142,7 @@ New files:
 supabase/migrations/0006_phase2_discovery.sql
 supabase/migrations/0007_course_thumbnail_storage.sql
 supabase/migrations/0008_item_progress.sql
+supabase/migrations/0009_report_item_duration.sql
 ```
 
 `0006` adds:
@@ -168,19 +168,25 @@ replaces `save_position()` so each lesson resumes where the user stopped.
 Course progress bars now use the furthest watched position per lesson, while
 `completed_item_ids` still marks a course as finished.
 
+`0009` adds `report_item_duration(uuid, int)`, a narrow security-definer RPC
+that lets a learner report the real YouTube duration when an older import has
+`duration_sec = 0`. Without it the live progress bar still updates in the
+current session, but the repaired duration is not saved for later page loads.
+
 **Tell the user:**
 
 > Open the Supabase SQL Editor for `ebslogebzcimrfsobxwi`, paste
 > `supabase/migrations/0006_phase2_discovery.sql`, then
 > `supabase/migrations/0007_course_thumbnail_storage.sql`, then
-> `supabase/migrations/0008_item_progress.sql`, and run them in that
+> `supabase/migrations/0008_item_progress.sql`, then
+> `supabase/migrations/0009_report_item_duration.sql`, and run them in that
 > order after `0001`–`0005`.
 
 Without `0006`, the admin tracks list will fail because it orders by
 `tracks.updated_at`, and the new taxonomy description/notes fields will not
 exist. Without `0007`, thumbnail uploads will be rejected by Storage RLS.
 Without `0008`, lesson resume positions and watch-based progress bars will not
-work.
+work. Without `0009`, durations captured while watching are not persisted.
 
 ---
 
