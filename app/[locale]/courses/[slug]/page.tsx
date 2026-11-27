@@ -1,0 +1,203 @@
+import { notFound } from 'next/navigation';
+import { createClient } from '@/lib/supabase/server';
+import { getCurrentUser } from '@/lib/auth';
+import { Link } from '@/lib/i18n/routing';
+import {
+  FORMAT_LABELS,
+  formatDuration,
+  LANGUAGE_LABELS,
+  LEVEL_LABELS,
+  SCHOLAR_ROLE_LABELS,
+  type Book,
+  type Course,
+  type CourseItem,
+  type CourseScholar,
+  type Enrollment,
+  type Scholar,
+  type Subject,
+} from '@/lib/types/database';
+
+export default async function CourseDetailPage({
+  params,
+}: {
+  params: Promise<{ locale: string; slug: string }>;
+}) {
+  const { slug } = await params;
+  const supabase = await createClient();
+
+  const { data: courseData } = await supabase
+    .from('courses')
+    .select('*')
+    .eq('slug', slug)
+    .single();
+
+  const course = courseData as Course | null;
+  if (!course) notFound();
+
+  const [itemsRes, subjectRes, scholarRes, bookRes, courseScholarsRes, currentUser] =
+    await Promise.all([
+      supabase.from('course_items').select('*').eq('course_id', course.id).order('position'),
+      supabase.from('subjects').select('*').eq('id', course.subject_id).single(),
+      course.scholar_id
+        ? supabase.from('scholars').select('*').eq('id', course.scholar_id).single()
+        : Promise.resolve({ data: null }),
+      course.book_id
+        ? supabase.from('books').select('*').eq('id', course.book_id).single()
+        : Promise.resolve({ data: null }),
+      supabase
+        .from('course_scholars')
+        .select('course_id, scholar_id, role, position, scholars(name_en)')
+        .eq('course_id', course.id)
+        .order('position'),
+      getCurrentUser(),
+    ]);
+
+  const items = (itemsRes.data as CourseItem[] | null) ?? [];
+  const subject = subjectRes.data as Subject | null;
+  const scholar = scholarRes.data as Scholar | null;
+  const book = bookRes.data as Book | null;
+
+  type CourseScholarJoin = CourseScholar & { scholars: { name_en: string } | null };
+  const joinedScholars = ((courseScholarsRes.data as CourseScholarJoin[] | null) ?? [])
+    .filter((cs) => cs.scholars?.name_en)
+    .map((cs) => ({ role: cs.role, name: cs.scholars!.name_en }));
+
+  const attributions =
+    joinedScholars.length > 0
+      ? joinedScholars
+      : scholar
+        ? [{ role: 'class_by' as const, name: scholar.name_en }]
+        : [];
+
+  let enrollment: Enrollment | null = null;
+  if (currentUser) {
+    const { data: enrData } = await supabase
+      .from('enrollments')
+      .select('*')
+      .eq('user_id', currentUser.userId)
+      .eq('course_id', course.id)
+      .maybeSingle();
+    enrollment = enrData as Enrollment | null;
+  }
+
+  const completedSet = new Set(enrollment?.completed_item_ids ?? []);
+  const progressPct =
+    course.item_count > 0 ? Math.round((completedSet.size / course.item_count) * 100) : 0;
+
+  const titleFontClass =
+    course.language === 'ar'
+      ? 'font-ar-display'
+      : course.language === 'ml'
+        ? 'font-ml-display'
+        : 'font-en-display';
+
+  return (
+    <div className="space-y-10">
+      <div className="space-y-5 rounded-[var(--radius)] border border-line bg-surface p-6 sm:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <span className="meta-label text-gold">
+            {subject?.name_en ?? 'Subject'} · {LEVEL_LABELS[course.level]} ·{' '}
+            {FORMAT_LABELS[course.format]}
+          </span>
+          <span className="rounded-full border border-line px-2.5 py-0.5 text-xs text-ink-muted">
+            {LANGUAGE_LABELS[course.language]}
+          </span>
+        </div>
+
+        <h1
+          dir="auto"
+          lang={course.language}
+          className={`${titleFontClass} text-3xl font-semibold text-ink sm:text-4xl`}
+        >
+          {course.title}
+        </h1>
+
+        {course.description && (
+          <p dir="auto" lang={course.language} className="max-w-3xl text-base text-ink-muted">
+            {course.description}
+          </p>
+        )}
+
+        <div className="flex flex-wrap gap-x-6 gap-y-2 border-t border-line pt-4 text-sm text-ink-muted">
+          {attributions.map((attr, idx) => (
+            <span key={`${attr.role}-${idx}`} dir="auto">
+              {SCHOLAR_ROLE_LABELS[attr.role]}:{' '}
+              <strong className="font-medium text-ink">{attr.name}</strong>
+            </span>
+          ))}
+          {book && (
+            <span dir="auto">
+              Kitab: <strong className="font-medium text-ink">{book.title_en}</strong>
+              {book.author ? ` (${book.author})` : ''}
+            </span>
+          )}
+          <span>{course.item_count} lessons</span>
+          <span>{formatDuration(course.total_duration_sec)} total</span>
+          {!course.youtube_playlist_id.startsWith('custom-') && (
+            <a
+              href={`https://www.youtube.com/playlist?list=${course.youtube_playlist_id}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-green hover:underline"
+            >
+              Original YouTube playlist ↗
+            </a>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-4 pt-2">
+          <Link
+            href={`/learn/${course.slug}`}
+            className="rounded-lg bg-green px-5 py-2.5 text-sm font-medium text-surface transition-opacity hover:opacity-90"
+          >
+            {enrollment ? `Continue Learning (${progressPct}%)` : 'Start Learning'}
+          </Link>
+          {enrollment && (
+            <span className="text-xs text-ink-muted">
+              {completedSet.size} of {course.item_count} lessons completed
+            </span>
+          )}
+        </div>
+      </div>
+
+      <section className="space-y-4">
+        <h2 className="font-en-display text-2xl font-semibold text-ink">Lessons</h2>
+        <div className="divide-y divide-line rounded-[var(--radius)] border border-line bg-surface">
+          {items.map((item) => {
+            const done = completedSet.has(item.id);
+            return (
+              <Link
+                key={item.id}
+                href={`/learn/${course.slug}?item=${item.id}`}
+                className="flex items-center justify-between gap-4 px-5 py-3.5 text-sm transition-colors hover:bg-bg"
+              >
+                <div className="flex items-center gap-3">
+                  <span
+                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs ${
+                      done
+                        ? 'bg-green text-surface'
+                        : 'border border-line text-ink-muted'
+                    }`}
+                  >
+                    {done ? '✓' : item.position}
+                  </span>
+                  <span dir="auto" lang={course.language} className="text-ink">
+                    {item.title}
+                  </span>
+                </div>
+                <span className="shrink-0 text-xs text-ink-muted">
+                  {formatDuration(item.duration_sec)}
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+      </section>
+
+      <p className="text-xs text-ink-muted">
+        Note: Talab al-Ilm provides educational organization only and does not issue religious
+        rulings. Please refer personal or religious questions to qualified scholars.
+      </p>
+    </div>
+  );
+}

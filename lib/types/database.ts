@@ -1,0 +1,170 @@
+export type AppRole = 'student' | 'curator' | 'admin';
+export type CourseLevel = 'foundation' | 'beginner' | 'intermediate' | 'advanced' | 'specialist';
+export type CourseStatus = 'draft' | 'published' | 'archived';
+export type CourseFormat = 'sharh' | 'lecture_series' | 'qna' | 'short_course' | 'khutbah_series';
+export type NoteVisibility = 'private' | 'link' | 'public';
+export type ScholarRole = 'class_by' | 'explanation_by' | 'author' | 'translator';
+
+export interface CourseScholar {
+  course_id: string;
+  scholar_id: string;
+  role: ScholarRole;
+  position: number;
+}
+
+export const SCHOLAR_ROLE_LABELS: Record<ScholarRole, string> = {
+  class_by: 'Class by',
+  explanation_by: 'Explanation by',
+  author: 'Author',
+  translator: 'Translated by',
+};
+
+export interface Profile {
+  id: string;
+  display_name: string;
+  avatar_url: string | null;
+  ui_lang: 'en' | 'ml' | 'ar';
+  role: AppRole;
+  created_at: string;
+}
+
+export interface Subject {
+  id: string;
+  slug: string;
+  name_en: string;
+  name_ml: string | null;
+  name_ar: string | null;
+  position: number;
+}
+
+export interface Scholar {
+  id: string;
+  slug: string;
+  name_en: string;
+  name_ml: string | null;
+  name_ar: string | null;
+  bio: string | null;
+  channel_url: string | null;
+}
+
+export interface Book {
+  id: string;
+  slug: string;
+  title_en: string;
+  title_ml: string | null;
+  title_ar: string | null;
+  author: string | null;
+  original_language: string;
+  subject_id: string | null;
+}
+
+export interface Tag {
+  id: string;
+  slug: string;
+  label_en: string;
+  label_ml: string | null;
+  label_ar: string | null;
+}
+
+export interface Course {
+  id: string;
+  slug: string;
+  title: string;
+  description: string | null;
+  subject_id: string;
+  level: CourseLevel;
+  language: 'ml' | 'en' | 'ar';
+  format: CourseFormat;
+  scholar_id: string | null;
+  book_id: string | null;
+  youtube_playlist_id: string;
+  cover_url: string | null;
+  status: CourseStatus;
+  item_count: number;
+  total_duration_sec: number;
+  curator_id: string | null;
+  published_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CourseItem {
+  id: string;
+  course_id: string;
+  position: number;
+  youtube_video_id: string;
+  title: string;
+  duration_sec: number;
+  is_available: boolean;
+}
+
+export interface Enrollment {
+  user_id: string;
+  course_id: string;
+  completed_item_ids: string[];
+  last_item_id: string | null;
+  last_position_sec: number;
+  started_at: string;
+  updated_at: string;
+  completed_at: string | null;
+}
+
+export interface Note {
+  id: string;
+  user_id: string;
+  course_id: string;
+  item_id: string | null;
+  timestamp_sec: number | null;
+  body_md: string;
+  visibility: NoteVisibility;
+  share_token: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export const LEVEL_LABELS: Record<CourseLevel, string> = {
+  foundation: 'Foundation',
+  beginner: 'Beginner',
+  intermediate: 'Intermediate',
+  advanced: 'Advanced',
+  specialist: 'Specialist',
+};
+
+export const FORMAT_LABELS: Record<CourseFormat, string> = {
+  sharh: 'Book Explanation (Sharh)',
+  lecture_series: 'Lecture Series',
+  qna: 'Q & A',
+  short_course: 'Short Course',
+  khutbah_series: 'Khutbah Series',
+};
+
+export const LANGUAGE_LABELS: Record<'en' | 'ml' | 'ar', string> = {
+  en: 'English',
+  ml: 'Malayalam',
+  ar: 'Arabic',
+};
+
+export function formatDuration(totalSeconds: number): string {
+  const safe = Math.max(0, Math.floor(totalSeconds));
+  const hours = Math.floor(safe / 3600);
+  const minutes = Math.floor((safe % 3600) / 60);
+  const seconds = safe % 60;
+  if (hours > 0) {
+    return `${hours}h ${minutes}m`;
+  }
+  if (minutes > 0) {
+    return `${minutes}m ${seconds.toString().padStart(2, '0')}s`;
+  }
+  return `${seconds}s`;
+}
+
+export function formatTimestamp(totalSeconds: number): string {
+  const safe = Math.max(0, Math.floor(totalSeconds));
+  const hours = Math.floor(safe / 3600);
+  const minutes = Math.floor((safe % 3600) / 60);
+  const seconds = safe % 60;
+  if (hours > 0) {
+    return `${hours}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+  }
+  return `${minutes}:${seconds.toString().padStart(2, '0')}`;
+}
