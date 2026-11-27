@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getCurrentUser } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
+import { ensureBookAuthorAttribution } from '@/lib/book-author';
 import {
   extractVideoId,
   fetchPlaylistKeyless,
@@ -202,6 +203,8 @@ export async function POST(request: Request) {
       }));
       await supabase.from('course_scholars').insert(scholarRows);
     }
+
+    await ensureBookAuthorAttribution(supabase, course.id, input.bookId ?? null);
 
     if (input.tagIds && input.tagIds.length > 0) {
       const tagRows = input.tagIds.map((tagId) => ({

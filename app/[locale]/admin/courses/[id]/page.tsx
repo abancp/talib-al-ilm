@@ -78,6 +78,7 @@ export default async function EditCoursePage({
       />
 
       <CourseScholarsEditor
+        key={assignedScholars.map((a) => `${a.scholar_id}-${a.role}`).join('|')}
         courseId={course.id}
         scholars={allScholars}
         assigned={assignedScholars}

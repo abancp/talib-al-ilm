@@ -71,7 +71,23 @@ export function CourseEditForm({ course, subjects, scholars, books }: CourseEdit
       setMessage(error.message);
       return false;
     }
-    setMessage('Course saved.');
+
+    let attributionError = '';
+    try {
+      const response = await fetch(`/api/admin/courses/${course.id}/book-author`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ bookId: bookId || null }),
+      });
+      if (!response.ok) {
+        const data = (await response.json()) as { error?: string };
+        attributionError = data.error ?? 'Book author attribution failed.';
+      }
+    } catch {
+      attributionError = 'Book author attribution failed.';
+    }
+
+    setMessage(attributionError ? `Course saved, but ${attributionError}` : 'Course saved.');
     router.refresh();
     return true;
   }
@@ -289,6 +305,9 @@ export function CourseEditForm({ course, subjects, scholars, books }: CourseEdit
             </option>
           ))}
         </select>
+        <p className="text-xs text-ink-muted">
+          The kitab&apos;s author is added automatically as an Author attribution.
+        </p>
       </div>
 
       <div className="space-y-1.5">

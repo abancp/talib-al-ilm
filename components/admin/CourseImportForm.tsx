@@ -482,6 +482,9 @@ export function CourseImportForm({
             </option>
           ))}
         </select>
+        <p className="text-xs text-ink-muted">
+          The kitab&apos;s author is added automatically as an Author attribution.
+        </p>
         <div className="flex flex-wrap gap-2">
           <input
             type="text"

@@ -114,6 +114,9 @@ Key files:
   - `tags.description`
 - Existing quick-add `POST /api/admin/taxonomy` contract used by
   `CourseImportForm` is preserved.
+- Selecting a kitab on a course automatically adds its `books.author` as an
+  `Author` scholar attribution, reusing an existing scholar record when present.
+  See `lib/book-author.ts`.
 
 Key files:
 - `app/[locale]/admin/subjects/page.tsx`
