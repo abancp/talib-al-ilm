@@ -177,6 +177,50 @@ export interface PublicNote {
   course_title?: string;
 }
 
+export interface NoteCollection {
+  id: string;
+  user_id: string;
+  course_id: string;
+  title: string;
+  description: string;
+  state: NotePublicState;
+  share_token: string;
+  review_note: string | null;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  created_at: string;
+  updated_at: string;
+  note_collection_items?: { note_id: string; position: number }[];
+}
+
+export interface PublicNoteCollection {
+  id: string;
+  course_id: string;
+  title: string;
+  description: string;
+  share_token: string;
+  author_name: string;
+  note_count: number;
+  created_at: string;
+  course_slug?: string;
+  course_title?: string;
+}
+
+export interface SharedNoteCollectionRow {
+  collection_id: string;
+  title: string;
+  description: string;
+  author_name: string;
+  course_slug: string;
+  course_title: string;
+  state: NotePublicState;
+  note_id: string | null;
+  timestamp_sec: number | null;
+  body_md: string | null;
+  position: number | null;
+  created_at: string;
+}
+
 export interface Bookmark {
   user_id: string;
   target_type: BookmarkTarget;

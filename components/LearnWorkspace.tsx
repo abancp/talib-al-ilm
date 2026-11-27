@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/client';
 import { Link } from '@/lib/i18n/routing';
 import { YouTubePlayer, type YouTubePlayerHandle } from '@/components/YouTubePlayer';
 import { NotesPanel } from '@/components/NotesPanel';
+import { FullNotesPanel } from '@/components/FullNotesPanel';
 import { BookmarkButton } from '@/components/BookmarkButton';
 import { watchProgressPct } from '@/lib/progress';
 import {
@@ -321,6 +322,9 @@ export function LearnWorkspace({
             getCurrentTime={() => playerRef.current?.getCurrentTime() ?? 0}
             onSeek={(sec) => playerRef.current?.seekTo(sec)}
           />
+          <div className="mt-6">
+            <FullNotesPanel courseId={course.id} courseSlug={course.slug} userId={userId} />
+          </div>
         </div>
       </div>
     </div>

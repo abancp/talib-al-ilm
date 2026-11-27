@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 import { CourseThumbnail } from '@/components/CourseThumbnail';
 import { BookmarkButton } from '@/components/BookmarkButton';
 import { PublicNotesPanel } from '@/components/PublicNotesPanel';
+import { PublicNoteCollectionsPanel } from '@/components/PublicNoteCollectionsPanel';
 import { createClient } from '@/lib/supabase/server';
 import { getCurrentUser } from '@/lib/auth';
 import { watchProgressPct } from '@/lib/progress';
@@ -18,6 +19,7 @@ import {
   type CourseScholar,
   type Enrollment,
   type PublicNote,
+  type PublicNoteCollection,
   type Scholar,
   type Subject,
 } from '@/lib/types/database';
@@ -39,7 +41,7 @@ export default async function CourseDetailPage({
   const course = courseData as Course | null;
   if (!course) notFound();
 
-  const [itemsRes, subjectRes, scholarRes, bookRes, courseScholarsRes, publicNotesRes, currentUser] =
+  const [itemsRes, subjectRes, scholarRes, bookRes, courseScholarsRes, publicNotesRes, publicCollectionsRes, currentUser] =
     await Promise.all([
       supabase.from('course_items').select('*').eq('course_id', course.id).order('position'),
       supabase.from('subjects').select('*').eq('id', course.subject_id).single(),
@@ -60,6 +62,12 @@ export default async function CourseDetailPage({
         .eq('course_id', course.id)
         .order('created_at', { ascending: false })
         .limit(50),
+      supabase
+        .from('public_note_collections')
+        .select('*')
+        .eq('course_id', course.id)
+        .order('created_at', { ascending: false })
+        .limit(20),
       getCurrentUser(),
     ]);
 
@@ -68,6 +76,7 @@ export default async function CourseDetailPage({
   const scholar = scholarRes.data as Scholar | null;
   const book = bookRes.data as Book | null;
   const publicNotes = (publicNotesRes.data as PublicNote[] | null) ?? [];
+  const publicCollections = (publicCollectionsRes.data as PublicNoteCollection[] | null) ?? [];
 
   type CourseScholarJoin = CourseScholar & { scholars: { name_en: string } | null };
   const joinedScholars = ((courseScholarsRes.data as CourseScholarJoin[] | null) ?? [])
@@ -262,6 +271,11 @@ export default async function CourseDetailPage({
           )}
         </aside>
       </div>
+
+      <PublicNoteCollectionsPanel
+        courseId={course.id}
+        initialCollections={publicCollections}
+      />
 
       <PublicNotesPanel
         courseId={course.id}

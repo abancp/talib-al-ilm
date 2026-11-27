@@ -17,7 +17,10 @@
 | 3.2 Shared note page | `/notes/share/[token]`, published courses only, Markdown with `dir="auto"` | ✅ Done |
 | 3.3 Suggestions | `/suggest`, Zod validation, `suggestions` insert with user session | ✅ Done |
 | 3.3 Problem reports | `/report`, prefill from course/lesson, `reports` insert with user session | ✅ Done |
-| 3.3 Curator queue | `/admin/reviews`, publish/reject/unpublish notes, triage suggestions and reports | ✅ Done |
+| 3.2 Full note sets | `note_collections` + items, `FullNotesPanel`, `/notes/collections/share/[token]`, public discovery capped at 20 sets per course | ✅ Done |
+| 3.3 Curator queue | `/admin/reviews`, publish/reject/unpublish notes and full note sets, triage suggestions and reports; admins included via `is_curator()` | ✅ Done |
+| Admin curator promotion | `/admin/roles`, admin-only `find_profile_by_email`, name preview, promote to curator | ✅ Done |
+| Player cleanup hardening | Safe position read/destroy guards during navigation | ✅ Done |
 | 3.4 Deferred | No scheduled jobs, no `/api/sync`, no keep-alive workflow | ✅ Deferred per user decision |
 | English-only, no locale switcher | Existing routing unchanged | ✅ Done |
 | User session RLS client only | No service-role key, no YouTube API key | ✅ Done |
@@ -27,7 +30,7 @@
 
 ## 2. Database & Migration
 
-`supabase/migrations/0009_phase3_community.sql` is re-runnable and assumes `0001`–`0008` are already applied. It adds:
+Run `0009_phase3_community.sql` (fixed after an unsupported view-option error), then `0010_full_note_collections.sql`, then `0011_admin_role_lookup.sql`, in that order. All three are re-runnable and assume `0001`–`0008` are already applied. `0009` adds:
 
 - `note_public_state` enum and `notes.public_state`, `public_description`, `review_note`, `reviewed_by`, `reviewed_at`
 - `notes_public_guard` trigger — students cannot publish directly, edit published content, or touch review fields
@@ -36,6 +39,8 @@
 - `get_shared_note(uuid)` recreated to serve link/public notes on published courses
 - `search_public_notes(text, uuid, int, int)` — description-only, max 50 rows, no body-text search
 - `toggle_bookmark(bookmark_target, uuid)` — one insert/delete per click with server-side target checks
+
+`0010` adds full note set tables, RLS, publish guards, public/shared views and search RPCs. `0011` adds the admin-only email lookup RPC.
 
 All app writes continue to use the signed-in user's session and existing RLS policies. No new service-role path was introduced.
 

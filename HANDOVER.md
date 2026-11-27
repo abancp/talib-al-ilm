@@ -76,7 +76,7 @@ Earlier log:
 
 ## 4. Supabase Database — Full Schema
 
-All migrations live in `supabase/migrations/`. They must be **run manually in Supabase SQL Editor** (no Supabase CLI). The user has confirmed `0001`–`0008` are applied. `0009_phase3_community.sql` is new and still pending.
+All migrations live in `supabase/migrations/`. They must be **run manually in Supabase SQL Editor** (no Supabase CLI). The user has confirmed `0001`–`0008` are applied. `0009` hit a view-option error on its first run and must be re-run in full, then `0010` and `0011` must be applied.
 
 ### Migrations
 | File | Status |
@@ -89,9 +89,11 @@ All migrations live in `supabase/migrations/`. They must be **run manually in Su
 | `0006_phase2_discovery.sql` | Applied by user |
 | `0007_course_thumbnail_storage.sql` | Applied by user |
 | `0008_item_progress.sql` | Applied by user |
-| `0009_phase3_community.sql` | **New in Phase 3 — not yet applied** |
+| `0009_phase3_community.sql` | **New in Phase 3 — re-run required after view-option fix** |
+| `0010_full_note_collections.sql` | **New in Phase 3 — not yet applied** |
+| `0011_admin_role_lookup.sql` | **New in Phase 3 — not yet applied** |
 
-**Tell the user:** "Open the Supabase SQL Editor for `ebslogebzcimrfsobxwi` and run `supabase/migrations/0009_phase3_community.sql`. It is re-runnable and only needs `0008` already applied."
+**Tell the user:** "Open the Supabase SQL Editor for `ebslogebzcimrfsobxwi` and run `0009_phase3_community.sql`, then `0010_full_note_collections.sql`, then `0011_admin_role_lookup.sql`, in that order. All three are re-runnable."
 
 ### Enums
 ```sql

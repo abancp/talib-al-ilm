@@ -51,6 +51,24 @@ interface YouTubePlayerProps {
   onAutoComplete: () => void;
 }
 
+function safeCurrentTime(player: YTPlayerInstance | null): number {
+  try {
+    if (!player || typeof player.getCurrentTime !== 'function') return 0;
+    return Math.floor(player.getCurrentTime());
+  } catch {
+    // The player can already be disposed during navigation.
+    return 0;
+  }
+}
+
+function safeDestroy(player: YTPlayerInstance | null): void {
+  try {
+    player?.destroy();
+  } catch {
+    // The iframe API may have torn the player down already.
+  }
+}
+
 export const YouTubePlayer = forwardRef<YouTubePlayerHandle, YouTubePlayerProps>(
   function YouTubePlayer(
     {
@@ -74,10 +92,14 @@ export const YouTubePlayer = forwardRef<YouTubePlayerHandle, YouTubePlayerProps>
 
     useImperativeHandle(ref, () => ({
       seekTo(seconds: number) {
-        playerRef.current?.seekTo(Math.max(0, Math.floor(seconds)), true);
+        try {
+          playerRef.current?.seekTo(Math.max(0, Math.floor(seconds)), true);
+        } catch {
+          // Ignore seek requests after the player has been disposed.
+        }
       },
       getCurrentTime() {
-        return Math.floor(playerRef.current?.getCurrentTime() ?? 0);
+        return safeCurrentTime(playerRef.current);
       },
     }));
 
@@ -91,10 +113,14 @@ export const YouTubePlayer = forwardRef<YouTubePlayerHandle, YouTubePlayerProps>
 
       function reportDuration(player: YTPlayerInstance | null) {
         if (!player) return;
-        const duration = Math.floor(player.getDuration());
-        if (duration > 0 && duration !== reportedDuration) {
-          reportedDuration = duration;
-          callbacksRef.current.onDurationReady?.(duration);
+        try {
+          const duration = Math.floor(player.getDuration());
+          if (duration > 0 && duration !== reportedDuration) {
+            reportedDuration = duration;
+            callbacksRef.current.onDurationReady?.(duration);
+          }
+        } catch {
+          // Duration is not available until the iframe is ready.
         }
       }
 
@@ -124,7 +150,7 @@ export const YouTubePlayer = forwardRef<YouTubePlayerHandle, YouTubePlayerProps>
               }
 
               if (event.data === states.PAUSED || event.data === states.ENDED) {
-                const pos = Math.floor(playerRef.current?.getCurrentTime() ?? 0);
+                const pos = safeCurrentTime(playerRef.current);
                 callbacksRef.current.onSavePosition(pos, { force: true });
               }
 
@@ -140,15 +166,19 @@ export const YouTubePlayer = forwardRef<YouTubePlayerHandle, YouTubePlayerProps>
           const player = playerRef.current;
           const states = window.YT?.PlayerState;
           if (!player || !states) return;
-          reportDuration(player);
-          if (player.getPlayerState() === states.PLAYING) {
-            const current = Math.floor(player.getCurrentTime());
-            const duration = player.getDuration();
-            callbacksRef.current.onSavePosition(current);
-            if (duration > 0 && current / duration >= 0.9 && !completedTriggeredRef.current) {
-              completedTriggeredRef.current = true;
-              callbacksRef.current.onAutoComplete();
+          try {
+            reportDuration(player);
+            if (player.getPlayerState() === states.PLAYING) {
+              const current = safeCurrentTime(player);
+              const duration = player.getDuration();
+              callbacksRef.current.onSavePosition(current);
+              if (duration > 0 && current / duration >= 0.9 && !completedTriggeredRef.current) {
+                completedTriggeredRef.current = true;
+                callbacksRef.current.onAutoComplete();
+              }
             }
+          } catch {
+            // The player may be disposed while the interval is running.
           }
         }, 3_000);
       }
@@ -175,12 +205,12 @@ export const YouTubePlayer = forwardRef<YouTubePlayerHandle, YouTubePlayerProps>
         cancelled = true;
         if (intervalId) clearInterval(intervalId);
         const player = playerRef.current;
-        if (player) {
-          const pos = Math.floor(player.getCurrentTime());
-          if (pos > 0) callbacksRef.current.onSavePosition(pos, { force: true });
-          player.destroy();
-        }
         playerRef.current = null;
+        if (player) {
+          const pos = safeCurrentTime(player);
+          if (pos > 0) callbacksRef.current.onSavePosition(pos, { force: true });
+          safeDestroy(player);
+        }
       };
     }, [videoId, startSeconds, isAvailable]);
 

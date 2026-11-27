@@ -120,12 +120,22 @@ Expected:
 
 ---
 
-## 9. Merge readiness
+## 9. Full note sets & admin roles
+
+1. A student with at least one note can bundle it into a full note set, share it by link, and request public review.
+2. Published full note sets appear on the course page (20 by default) and in the title/description search.
+3. A curator or admin can publish/reject/unpublish full note sets in `/admin/reviews`; the student sees the state and reviewer feedback.
+4. An admin can open `/admin/roles`, find an existing account by email, see its display name, and promote it to curator.
+5. A non-admin cannot call `find_profile_by_email` and cannot promote another account.
+
+---
+
+## 10. Merge readiness
 
 - ✅ Branch `feat/phase-3-community-curation` created from merged `main`.
 - ✅ Spec written and user decisions recorded.
-- ✅ Code implemented for 3.1–3.3; 3.4 explicitly deferred.
-- ⬜ Migration `0009_phase3_community.sql` applied by user.
+- ✅ Code implemented for 3.1–3.3, full note sets, admin promotion, and player cleanup hardening; 3.4 explicitly deferred.
+- ⬜ Migrations `0009`, `0010`, and `0011` applied by user (in that order).
 - ⬜ Sections 2–8 completed manually.
 - ✅ `npx tsc --noEmit`, `npm run lint`, `npm run build` pass.
 - ✅ CSS logical-property audit passes.

@@ -22,6 +22,18 @@ interface ReviewNote {
   profiles: { display_name: string } | null;
 }
 
+interface ReviewCollection {
+  id: string;
+  title: string;
+  description: string;
+  state: NotePublicState;
+  review_note: string | null;
+  created_at: string;
+  profiles: { display_name: string } | null;
+  courses: { title: string } | null;
+  note_collection_items: { note_id: string }[] | null;
+}
+
 interface ReviewSuggestion {
   id: string;
   playlist_url: string;
@@ -44,12 +56,13 @@ interface ReviewReport {
 
 interface ReviewQueueProps {
   notes: ReviewNote[];
+  collections: ReviewCollection[];
   suggestions: ReviewSuggestion[];
   reports: ReviewReport[];
   curatorId: string;
 }
 
-type Tab = 'notes' | 'suggestions' | 'reports';
+type Tab = 'notes' | 'collections' | 'suggestions' | 'reports';
 
 function currentTimestamp(): string {
   return new Date().toISOString();
@@ -62,7 +75,13 @@ const tabClass = (active: boolean) =>
       : 'border border-line bg-surface text-ink-muted hover:border-gold hover:text-ink'
   }`;
 
-export function ReviewQueue({ notes, suggestions, reports, curatorId }: ReviewQueueProps) {
+export function ReviewQueue({
+  notes,
+  collections,
+  suggestions,
+  reports,
+  curatorId,
+}: ReviewQueueProps) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>('notes');
   const [reviewDrafts, setReviewDrafts] = useState<Record<string, string>>({});
@@ -70,7 +89,7 @@ export function ReviewQueue({ notes, suggestions, reports, curatorId }: ReviewQu
   const [busyId, setBusyId] = useState('');
 
   async function updateRow(
-    table: 'notes' | 'suggestions' | 'reports',
+    table: 'notes' | 'note_collections' | 'suggestions' | 'reports',
     id: string,
     patch: Record<string, unknown>,
   ) {
@@ -93,6 +112,13 @@ export function ReviewQueue({ notes, suggestions, reports, curatorId }: ReviewQu
       <nav aria-label="Review queues" className="flex flex-wrap gap-2 border-b border-line pb-4">
         <button type="button" onClick={() => setTab('notes')} className={tabClass(tab === 'notes')}>
           Public notes ({notes.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab('collections')}
+          className={tabClass(tab === 'collections')}
+        >
+          Full note sets ({collections.length})
         </button>
         <button
           type="button"
@@ -191,6 +217,109 @@ export function ReviewQueue({ notes, suggestions, reports, curatorId }: ReviewQu
                         void updateRow('notes', note.id, {
                           public_state: 'none',
                           visibility: 'private',
+                          reviewed_by: curatorId,
+                          reviewed_at: currentTimestamp(),
+                          review_note: null,
+                        })
+                      }
+                      className="rounded-lg border border-line px-3 py-1.5 text-xs text-ink-muted disabled:opacity-50"
+                    >
+                      Unpublish
+                    </button>
+                  )}
+                </div>
+              </article>
+            ))
+          )}
+        </div>
+      )}
+
+      {tab === 'collections' && (
+        <div className="space-y-4">
+          {collections.length === 0 ? (
+            <p className="text-sm text-ink-muted">No full note set requests to review.</p>
+          ) : (
+            collections.map((collection) => (
+              <article
+                key={collection.id}
+                className="space-y-3 rounded-[var(--radius)] border border-line bg-surface p-4"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="space-y-1">
+                    <p dir="auto" className="text-sm font-semibold text-ink">
+                      {collection.title}
+                    </p>
+                    <p className="text-xs text-ink-muted">
+                      {collection.profiles?.display_name ?? 'Student'} ·{' '}
+                      {collection.courses?.title ?? 'Unknown course'} ·{' '}
+                      {collection.note_collection_items?.length ?? 0} note(s) ·{' '}
+                      {NOTE_PUBLIC_STATE_LABELS[collection.state]}
+                    </p>
+                  </div>
+                  <span className="text-xs text-ink-muted">{collection.created_at.slice(0, 10)}</span>
+                </div>
+                <p dir="auto" className="text-sm text-ink-muted">
+                  {collection.description}
+                </p>
+                {collection.review_note && (
+                  <p dir="auto" className="text-xs text-ink-muted">
+                    Previous feedback: {collection.review_note}
+                  </p>
+                )}
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    value={reviewDrafts[`collection-${collection.id}`] ?? collection.review_note ?? ''}
+                    onChange={(event) =>
+                      setReviewDrafts((previous) => ({
+                        ...previous,
+                        [`collection-${collection.id}`]: event.target.value,
+                      }))
+                    }
+                    maxLength={300}
+                    placeholder="Optional feedback for the student"
+                    className="min-w-52 flex-1 rounded-lg border border-line bg-bg p-2 text-xs text-ink placeholder:text-ink-muted focus:border-gold focus:outline-none"
+                  />
+                  {collection.state !== 'published' ? (
+                    <>
+                      <button
+                        type="button"
+                        disabled={busyId === collection.id}
+                        onClick={() =>
+                          void updateRow('note_collections', collection.id, {
+                            state: 'published',
+                            reviewed_by: curatorId,
+                            reviewed_at: currentTimestamp(),
+                            review_note: null,
+                          })
+                        }
+                        className="rounded-lg bg-green px-3 py-1.5 text-xs font-medium text-surface disabled:opacity-50"
+                      >
+                        Publish
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busyId === collection.id}
+                        onClick={() =>
+                          void updateRow('note_collections', collection.id, {
+                            state: 'rejected',
+                            reviewed_by: curatorId,
+                            reviewed_at: currentTimestamp(),
+                            review_note:
+                              reviewDrafts[`collection-${collection.id}`]?.trim() || null,
+                          })
+                        }
+                        className="rounded-lg border border-line px-3 py-1.5 text-xs text-ink-muted disabled:opacity-50"
+                      >
+                        Reject
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={busyId === collection.id}
+                      onClick={() =>
+                        void updateRow('note_collections', collection.id, {
+                          state: 'none',
                           reviewed_by: curatorId,
                           reviewed_at: currentTimestamp(),
                           review_note: null,
