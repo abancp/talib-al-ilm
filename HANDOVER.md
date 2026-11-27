@@ -4,8 +4,9 @@
 > Read this file top-to-bottom before touching anything.
 >
 > **Phase 2 is implemented.** See [HANDOVER-PHASE-2.md](./HANDOVER-PHASE-2.md)
-> for the current branch state, migration `0006`, quality-gate results, and the
-> next-agent checklist.
+> for the current branch state, migrations `0006`–`0009`, quality-gate results,
+> and the next-agent checklist. Phase 2 completion review:
+> [specs/2026-11-27-phase-2-structure/completion.md](./specs/2026-11-27-phase-2-structure/completion.md).
 
 ---
 
@@ -45,10 +46,22 @@ NEXT_PUBLIC_SITE_URL=http://localhost:3000
 Branches:
   feat/phase-0-foundations   ← done, merged
   feat/phase-1-mvp           ← done, merged
-* feat/phase-2-structure     ← CURRENT BRANCH — nothing committed yet, clean
-  main                       ← ca3ccf1, up to date
+* feat/phase-2-structure     ← CURRENT BRANCH — all phase work committed
+  main                       ← ca3ccf1, merge pending
 
-Recent log:
+Recent log (Phase 2):
+  664c664  style: theme all scrollbars with light/dark tokens
+  bf4bda3  fix(progress): report real lesson durations from player
+  1eff469  fix(youtube): parse new playlist lockupViewModel
+  db5c9f2  feat(courses): auto-attribute kitab author as scholar
+  8f714b4  feat(progress): track per-lesson YouTube watch time
+  7c09690  style(course): responsive two-column detail layout
+  5e2c211  style(player): add inset white outline to YouTube player
+  a8f3f56  feat(courses): high-res thumbnails and admin upload
+  3d44653  feat(courses): display and edit course thumbnails
+  f9d5cb5  feat(phase-2): structure & discovery — dashboard, scholar/book/tag pages, tracks, taxonomy CRUD
+
+Earlier log:
   ca3ccf1  Merge feat/phase-1-mvp into main
   12df18e  feat(phase-1): MVP — auth, admin importer, catalog, player, progress, notes, multi-scholar
   42fb808  Merge feat/phase-0-foundations into main
@@ -56,13 +69,13 @@ Recent log:
   a8de055  docs: add IDEA.md and specs constitution
 ```
 
-**You are on `feat/phase-2-structure`.** All Phase 1 work is committed and merged. No uncommitted changes.
+**You are on `feat/phase-2-structure`.** All Phase 1 work is committed and merged; all Phase 2 work is committed. The branch is merge-pending after manual validation.
 
 ---
 
 ## 4. Supabase Database — Full Schema
 
-All migrations live in `supabase/migrations/`. They must be **run manually in Supabase SQL Editor** (no Supabase CLI). It is unknown whether the user has run all of them.
+All migrations live in `supabase/migrations/`. They must be **run manually in Supabase SQL Editor** (no Supabase CLI). The user reported `0001`–`0004` already applied; `0005`–`0009` still need confirmation/execution.
 
 ### Migrations
 | File | Status |
@@ -71,9 +84,13 @@ All migrations live in `supabase/migrations/`. They must be **run manually in Su
 | `0002_functions_and_views.sql` | May or may not be applied |
 | `0003_rls_policies.sql` | May or may not be applied |
 | `0004_seed_taxonomy.sql` | May or may not be applied |
-| `0005_course_scholars.sql` | **New in Phase 1 — almost certainly NOT applied** |
+| `0005_course_scholars.sql` | **Phase 1 — user must confirm** |
+| `0006_phase2_discovery.sql` | **New in Phase 2 — not yet applied** |
+| `0007_course_thumbnail_storage.sql` | **New in Phase 2 — not yet applied** |
+| `0008_item_progress.sql` | **New in Phase 2 — not yet applied** |
+| `0009_report_item_duration.sql` | **New in Phase 2 — not yet applied** |
 
-**Tell the user:** "Please open the Supabase SQL Editor for `ebslogebzcimrfsobxwi`, paste each migration file in order (0001→0005), and run them."
+**Tell the user:** "Please open the Supabase SQL Editor for `ebslogebzcimrfsobxwi` and run migrations `0006`–`0009` in order after `0001`–`0005` (or all of `0001`–`0009` if the base migrations are missing)."
 
 ### Enums
 ```sql
@@ -273,51 +290,27 @@ All three must exit 0.
 |---|---|---|
 | 0 — Foundations | `feat/phase-0-foundations` | ✅ Complete & merged |
 | 1 — MVP | `feat/phase-1-mvp` | ✅ Complete & merged |
-| 2 — Structure & Discovery | `feat/phase-2-structure` | 🔲 **NEXT — not started** |
+| 2 — Structure & Discovery | `feat/phase-2-structure` | ✅ **Code complete** — migration + manual E2E pending |
 | 3 — Community & Curation | — | Not started |
 | 4 — Retention & Offline | — | Not started |
 | 5 — Future Extensions | — | Not started |
 
 ---
 
-## 9. Phase 2 — What To Build Next
+## 9. Phase 2 — Implementation Summary
 
-**Branch:** `feat/phase-2-structure` (already created, clean)
-**Spec directory to create:** `specs/2026-11-27-phase-2-structure/` (use today's actual date)
+**Branch:** `feat/phase-2-structure` (all work committed)
+**Spec directory:** `specs/2026-11-27-phase-2-structure/`
+**Completion review:** [completion.md](./specs/2026-11-27-phase-2-structure/completion.md)
 
-Per `specs/roadmap.md`, Phase 2 has four sub-features:
+Phase 2 delivered:
+- `/me` dashboard + home Continue Learning strip
+- Public scholar/book/tag directories and detail pages
+- Public learning tracks with Next Up + full admin track builder
+- Curator taxonomy manager with guarded deletes
+- Follow-ups: thumbnails, player/course polish, per-lesson watch progress, kitab author auto-attribution, keyless playlist parser, themed scrollbars
 
-### 2.1 My Learning Dashboard (`/me`)
-- Authenticated page showing:
-  - "In Progress" courses (enrolled, `completed_at IS NULL`, ordered by `updated_at DESC`)
-  - "Completed" courses (`completed_at IS NOT NULL`)
-  - "Continue Learning" strip on the home page (last 3 in-progress courses)
-- Use `enrollments` table joined with `courses`
-- **User preference (not yet asked):** What layout? Card with progress bar? Simple list?
-
-### 2.2 Scholar & Book Pages
-- `/scholars` — list all scholars
-- `/scholars/[slug]` — bio, channel link, all courses by this scholar
-- `/books` — list all books
-- `/books/[slug]` — group explanations (sharh courses) of same kitab
-- **User preference (not yet asked):** Also do admin CRUD for scholars/books at this phase?
-
-### 2.3 Learning Tracks
-- `/tracks` and `/tracks/[slug]` — ordered course ladder (foundation → specialist)
-- Track-level progress bar
-- Track builder in `/admin` (assign courses to track, set level and position)
-- **User preference (not yet asked):** Auto-advance to next course in track?
-
-### 2.4 Curator Taxonomy Manager
-- `/admin` CRUD views for Subjects, Scholars, Books, Tags
-- Full edit/delete, not just the quick-add that exists in the import form
-
-### Workflow for Phase 2 (the user expects this process):
-1. **Ask clarifying questions** using the `ask_question` tool (grouped into 3–4 per batch) **before writing any files**
-2. Create spec docs in `specs/YYYY-MM-DD-phase-2-structure/`: `plan.md`, `requirements.md`, `validation.md`
-3. Implement
-4. Run `npx tsc --noEmit && npm run lint && npm run build` and confirm all pass
-5. Commit on `feat/phase-2-structure`
+Automated gates pass. Remaining: user applies `0006`–`0009` and completes the manual checklist in [validation.md](./specs/2026-11-27-phase-2-structure/validation.md), then merge to `main`.
 
 ---
 

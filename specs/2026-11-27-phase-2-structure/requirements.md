@@ -40,15 +40,23 @@ Deliver the structured discovery layer: a personal learning dashboard, public sc
      - `scholars.bio` (existing) and `scholars.notes` (new)
      - `books.description`
      - `tags.description`
-5. **Schema Migration**
-   - New `supabase/migrations/0006_phase2_discovery.sql` with nullable description/notes columns, `tracks.updated_at`, and supporting indexes.
-   - Migration is executed manually by the user in the Supabase SQL Editor after implementation.
+5. **Schema Migrations**
+   - `0006_phase2_discovery.sql` — nullable description/notes columns, `tracks.updated_at`, supporting indexes.
+   - `0007_course_thumbnail_storage.sql` — public `course-thumbnails` bucket and curator write policies.
+   - `0008_item_progress.sql` — per-lesson watch positions and updated `save_position()`.
+   - `0009_report_item_duration.sql` — learner-reported duration repair for older imports.
+   - All migrations are executed manually by the user in the Supabase SQL Editor.
+6. **Follow-up Course UX & Discovery Fixes**
+   - Selecting a kitab on a course automatically adds its `books.author` as an `Author` scholar attribution, reusing an existing scholar when present.
+   - Keyless playlist import supports YouTube's current `lockupViewModel` items, with durations parsed from thumbnail badges.
+   - Course progress uses furthest watched seconds per lesson; the YouTube player reports its real duration so zero-duration legacy lessons update live and are repaired for later loads.
+   - All site-owned scroll containers use themed scrollbars that follow the light/dark palette.
 
 ### Out of Scope
 - Bookmarks, note sharing/moderation, suggestions, reports, scheduled sync (Phase 3).
 - Streaks, badges, exports, PWA/offline (Phase 4).
 - Auto-advancing students through a track.
-- Public author pages or book-author entity modelling (`books.author` remains free text).
+- Public author pages or a `books.author` foreign key (`books.author` remains free text). Auto-attribution creates/reuses a scholar only for course attribution.
 - Locale switcher or non-English UI chrome.
 
 ---
@@ -65,7 +73,7 @@ Deliver the structured discovery layer: a personal learning dashboard, public sc
 | Track progression | Progress + Next Up suggestion; no auto-redirect |
 | Track builder | Metadata form + ordered course list with up/down buttons |
 | Taxonomy admin | Separate routes, full CRUD, hard delete with in-use guard |
-| Database | One additive migration (`0006`), no service-role usage |
+| Database | Additive migrations `0006`–`0009`, no service-role usage |
 | Data access | User RLS session client for all reads/writes |
 
 ---
@@ -75,7 +83,8 @@ Deliver the structured discovery layer: a personal learning dashboard, public sc
 ### 3.1 `/me`
 - `GET /me` requires authentication; signed-out users are redirected to `/sign-in`.
 - Only the current user's enrollments are visible (enforced by RLS and explicit `user_id` filters).
-- Progress percentage = `completed_item_ids.length / courses.item_count`, clamped to 0–100.
+- Progress percentage = watched seconds / total lesson duration, using the furthest saved position in `item_progress` per lesson and treating completed lessons as fully watched; clamped to 0–100.
+- If a lesson has `duration_sec = 0`, the player reports the real YouTube duration; the live bar updates immediately and `0009` persists the repair.
 - A course counts as completed when `enrollments.completed_at IS NOT NULL`.
 - Missing/deleted courses must not crash the page; skip or render safely.
 - The page shows an empty state with a link to `/courses` when the user has no enrollments.
@@ -146,6 +155,29 @@ Deliver the structured discovery layer: a personal learning dashboard, public sc
 - Delete guard messages must name the blocking relationship (e.g. "This scholar is assigned to 2 courses.").
 - The existing quick-add `POST` contract used by `CourseImportForm` must keep working.
 
+### 3.9 Kitab author auto-attribution
+- On course create (playlist import) and course edit, selecting a book with `books.author` set ensures a scholar with that name exists.
+- An existing scholar matching the author name is reused case-insensitively; a new scholar is created only when none matches.
+- A `course_scholars` row with role `author` is added for that scholar; an existing attribution is not duplicated.
+- When no book is selected or the book has no author, no attribution is added.
+
+### 3.10 Keyless playlist import
+- `fetchPlaylistKeyless()` reads `ytInitialData` without a YouTube API key.
+- Both the legacy `playlistVideoRenderer` and current `lockupViewModel` item shapes are supported.
+- `lockupViewModel` video IDs come from `contentId`, titles from `lockupMetadataViewModel`, and durations from thumbnail badge text such as `1:19:32`.
+
+### 3.11 Watch-based progress
+- The YouTube player saves the furthest watched position per lesson and resumes from the last position.
+- Player polling runs every 10 seconds while playing and also saves on pause/end.
+- The real duration reported by the player overrides a stored zero duration in the current session and is persisted through `report_item_duration()` when `0009` is applied.
+- Course, dashboard, and track progress bars use the same watch-derived calculation.
+
+### 3.12 Themed scrollbars
+- Site-owned scroll containers use `scrollbar-color` (Firefox) and `::-webkit-scrollbar` pseudos (Chromium/Safari).
+- Track, thumb, hover, and active colors come from light/dark theme tokens; hover uses gold and active uses green.
+- `scrollbar-gutter: stable` prevents layout shift on the document scrollbar.
+- CSS uses logical properties only; no physical `left`/`right` offset or spacing properties.
+
 ---
 
 ## 4. Non-Functional Requirements
@@ -172,5 +204,9 @@ Deliver the structured discovery layer: a personal learning dashboard, public sc
 4. Every published track renders an ordered ladder with aggregate progress and a Next Up marker.
 5. Curators can create, edit, reorder, and publish tracks from `/admin/tracks`.
 6. Curators can create, edit, and delete subjects/scholars/books/tags from four separate admin routes, with in-use deletion blocked.
-7. `0006_phase2_discovery.sql` applies cleanly after `0001`–`0005` and is documented for manual execution.
+7. `0006`–`0009` apply cleanly in order after `0001`–`0005` and are documented for manual execution.
 8. All quality gates pass.
+9. Selecting a kitab adds its author as an `Author` attribution without duplicating an already-registered scholar.
+10. A current-format YouTube playlist imports all public videos with correct durations and no API key.
+11. Moving the YouTube time bar and waiting updates the course progress bar, including for lessons imported with `duration_sec = 0`.
+12. Scrollbars in both themes follow the palette, with gold hover and green active states.

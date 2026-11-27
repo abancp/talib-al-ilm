@@ -2,6 +2,7 @@
 
 > Generated: 2026-11-27 · For the incoming agent taking over after Phase 2 implementation.
 > Read this file together with the original [HANDOVER.md](./HANDOVER.md).
+> Completion review: [specs/2026-11-27-phase-2-structure/completion.md](./specs/2026-11-27-phase-2-structure/completion.md).
 
 ---
 
@@ -132,6 +133,32 @@ Key files:
 - `messages/en.json`, `messages/ml.json`, and `messages/ar.json` have the new
   nav keys. UI remains English-only; no locale switcher was added.
 
+### 2.5 Follow-up Course UX Fixes
+- Course thumbnails use `courses.cover_url`, upgrade YouTube URLs to
+  `maxresdefault.jpg` with `sddefault.jpg`/`hqdefault.jpg` fallback, and crop 16:9.
+- Admin thumbnail upload targets the public `course-thumbnails` bucket at
+  `courses/{course_id}/thumbnail` (5 MB, JPG/PNG/WebP, curator/admin write).
+- YouTube player keeps its native time bar with a 3px inset white outline.
+- Course detail is two-column on `lg+` with a narrower sticky Lessons sidebar;
+  the global container is `max-w-7xl`.
+- Keyless playlist import parses both legacy `playlistVideoRenderer` and current
+  `lockupViewModel` items. Verified with the user's 10-video playlist.
+- Watch progress uses the furthest position per lesson. The player reports its
+  real duration immediately and `0009` persists repairs for zero-duration
+  legacy lessons.
+- All site-owned scrollbars follow the light/dark tokens: rounded thumb, gold
+  hover, green active, and stable document gutter.
+
+Key files:
+- `lib/youtube/client.ts`
+- `components/CourseThumbnail.tsx`
+- `components/YouTubePlayer.tsx`
+- `components/LearnWorkspace.tsx`
+- `components/admin/CourseEditForm.tsx`
+- `lib/book-author.ts`
+- `lib/progress.ts`
+- `styles/tokens.css`, `app/globals.css`
+
 ---
 
 ## 3. Database Migration — MUST RUN
@@ -239,8 +266,8 @@ grep -RInE "(margin|padding|border)-(left|right)|text-(left|right)|\b(left|right
 1. **No manual E2E testing yet.** All validation so far is compile/lint/build.
    The checklist in `specs/2026-11-27-phase-2-structure/validation.md` is the
    source of truth for manual verification.
-2. **`0006` is additive but required.** Apply it before testing admin tracks or
-   taxonomy descriptions.
+2. **`0006`–`0009` are additive but required.** Apply them before testing admin
+   tracks, taxonomy descriptions, thumbnails, resume positions, or duration repair.
 3. **Build warning:** Next.js prints a pre-existing deprecation warning about
    the `middleware` file convention (`proxy` replacement). This was not
    introduced by Phase 2 and does not fail the build.
@@ -265,11 +292,13 @@ grep -RInE "(margin|padding|border)-(left|right)|text-(left|right)|\b(left|right
 
 ## 6. Manual Validation Checklist
 
-Run after applying `0006`.
+Run after applying `0006`–`0009`. The full checklist with follow-up items is in
+`specs/2026-11-27-phase-2-structure/validation.md`.
 
 ### Dashboard
 - [ ] Sign in with an enrollment → `/me` shows In Progress and Completed.
-- [ ] Progress percentages match `completed_item_ids.length / item_count`.
+- [ ] Progress percentages are watch-based: furthest lesson position / lesson
+       duration, with completed lessons counted as fully watched.
 - [ ] Continue → `/learn/[slug]` resumes correctly.
 - [ ] Signed out → `/me` redirects to `/sign-in`.
 - [ ] Signed in with in-progress courses → home strip appears above Latest
@@ -325,15 +354,15 @@ Run after applying `0006`.
 | Track progression | Progress + Next Up; no auto-redirect |
 | Track builder | Metadata form + up/down reorder |
 | Taxonomy admin | Separate routes, full CRUD, hard delete with in-use guard |
-| Database | New migration `0006`; user runs it manually |
+| Database | New migrations `0006`–`0009`; user runs them manually |
 | Data access | User RLS session client; no service role |
 
 ---
 
 ## 8. Next Steps
 
-1. **Apply `0006`** in the Supabase SQL Editor.
-2. **Run the manual checklist** above.
+1. **Apply `0006`–`0009`** in the Supabase SQL Editor.
+2. **Run the manual checklist** in `specs/2026-11-27-phase-2-structure/validation.md`.
 3. Fix any issues found, then re-run:
    ```bash
    npx tsc --noEmit && npm run lint && npm run build
@@ -348,7 +377,19 @@ Run after applying `0006`.
 
 ---
 
-## 9. Useful Commands
+## 9. Phase Completion Check
+
+- ✅ All four Phase 2 sub-features and all follow-up fixes are implemented.
+- ✅ Quality gates and CSS logical-property audit pass.
+- ⚠️ `0006`–`0009` must be applied by the user in Supabase.
+- ⚠️ Manual E2E checklist must be completed before merge.
+- ⚠️ Merge to `main` is still pending.
+
+Full review: [specs/2026-11-27-phase-2-structure/completion.md](./specs/2026-11-27-phase-2-structure/completion.md).
+
+---
+
+## 10. Useful Commands
 
 ```bash
 cd /home/abancp/Projects/Ilm
@@ -369,7 +410,7 @@ UPDATE profiles SET role = 'admin' WHERE id = '<your-user-uuid>';
 
 ---
 
-## 10. Non-Negotiables (Do Not Regress)
+## 11. Non-Negotiables (Do Not Regress)
 
 - English-only UI; no locale switcher; `locales: ['en']`.
 - CSS logical properties only (`padding-inline`, `margin-inline`,

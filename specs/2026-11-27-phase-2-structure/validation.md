@@ -2,6 +2,9 @@
 
 **Branch:** `feat/phase-2-structure`
 **Merge Target:** `main`
+**Status:** ✅ Code complete · ✅ Automated gates pass · ⚠️ Manual E2E pending user
+
+See [completion.md](./completion.md) for the full phase completion review.
 
 ---
 
@@ -15,6 +18,9 @@ Before manual testing, open the Supabase SQL Editor for `ebslogebzcimrfsobxwi` a
 4. `supabase/migrations/0004_seed_taxonomy.sql`
 5. `supabase/migrations/0005_course_scholars.sql`
 6. `supabase/migrations/0006_phase2_discovery.sql` ← **new in Phase 2**
+7. `supabase/migrations/0007_course_thumbnail_storage.sql` ← **new in Phase 2**
+8. `supabase/migrations/0008_item_progress.sql` ← **new in Phase 2**
+9. `supabase/migrations/0009_report_item_duration.sql` ← **new in Phase 2**
 
 Confirm `0006` adds:
 
@@ -24,6 +30,14 @@ Confirm `0006` adds:
 - `tags.description`
 - `tracks.updated_at` + touch trigger
 - indexes on `courses (book_id)`, `courses (scholar_id)`, `courses (subject_id)`, `tracks (status, position)`, `track_courses (course_id)`
+
+Confirm `0007` creates the public `course-thumbnails` bucket and the four
+`course_thumbnails_*` storage policies.
+
+Confirm `0008` creates `item_progress` and replaces `save_position()`.
+
+Confirm `0009` creates `report_item_duration(uuid, int)` executable by
+`authenticated`.
 
 ---
 
@@ -57,23 +71,27 @@ Run from the project root after the final edit:
    - `/admin/subjects`, `/admin/scholars`, `/admin/books`, `/admin/tags`
    - `/api/admin/tracks`, `/api/admin/tracks/[id]`, `/api/admin/tracks/[id]/courses`
    - `/api/admin/taxonomy` (POST/PATCH/DELETE)
+   - `/api/admin/courses/[id]/book-author`
+   - `/api/import-playlist` (keyless playlist parser)
 
 4. **CSS logical-property audit**
    ```bash
-   grep -RInE "(margin|padding|border)-(left|right)|text-(left|right)|\b(left|right)-[0-9]" app components
+   grep -RInE "(margin|padding|border)-(left|right)|text-(left|right)|\b(left|right)-[0-9]" app components styles
    ```
    No matches in new/changed files.
+
+All four checks currently pass on `feat/phase-2-structure`.
 
 ---
 
 ## 3. End-to-End Manual Checklist
 
-Verify with the Supabase project connected and `0006` applied.
+Verify with the Supabase project connected and `0006`–`0009` applied.
 
 ### 3.1 My Learning Dashboard
 1. Sign in as a student with at least one enrollment.
-2. Visit `/me` → In Progress section lists enrolled, incomplete courses; Completed section lists finished courses.
-3. Confirm progress percentages match `completed_item_ids.length / item_count`.
+2. Visit `/me` → In Progress and Completed sections list the correct courses.
+3. Confirm progress percentages are watch-based: furthest watched position per lesson divided by lesson duration, with completed lessons counting as fully watched.
 4. Click Continue → lands on `/learn/[slug]` and resumes correctly.
 5. Visit `/me` signed out → redirected to `/sign-in`.
 6. Visit `/` signed in with in-progress courses → Continue Learning strip appears above Latest Courses.
@@ -114,19 +132,50 @@ Verify with the Supabase project connected and `0006` applied.
 9. Confirm quick-add still works inside `/admin/courses/new` (scholar, book, tag).
 10. Confirm a non-curator cannot access any `/admin/*` route.
 
-### 3.6 Accessibility & Typography
+### 3.6 Kitab Author Auto-Attribution
+1. Create a book with `author` set, or use an existing one.
+2. Import a new course with that kitab selected → an `Author` scholar chip appears in the attribution editor.
+3. Repeat with a kitab whose author is already registered as a scholar → the same scholar is reused, with no duplicate scholar record.
+4. Select the same kitab on an existing course, save → the attribution appears after the editor refreshes.
+5. Change the course to no book, save → existing attribution is left intact (no destructive removal).
+6. Select a kitab with no author → no attribution is added.
+
+### 3.7 Keyless Playlist Import
+1. Paste `https://youtube.com/playlist?list=PL3523jgHxjka1yI2vqg0vFL-Lz3irZb31` into `/admin/courses/new`.
+2. Confirm all 10 public videos are found — not “No public videos found”.
+3. Confirm titles and durations are populated, e.g. `1:19:32` becomes `4772` seconds.
+4. Confirm no YouTube API key is configured anywhere.
+
+### 3.8 Watch Progress & Duration Repair
+1. Open a lesson with `duration_sec > 0`, move the YouTube time bar forward, wait ~10 seconds → the course progress bar increases.
+2. Pause after seeking → position is saved immediately.
+3. Open a legacy lesson with `duration_sec = 0`, play it → the lesson list shows a real duration and the progress bar moves immediately.
+4. Reload `/learn/[slug]` → the repaired duration and progress persist (requires `0009`).
+5. Confirm the dashboard and course-detail progress bars reflect the same watch-based percentage.
+6. Confirm `Mark Complete` still marks the lesson complete and counts as fully watched.
+
+### 3.9 Course Thumbnails & Scrollbars
+1. On `/admin/courses/[id]`, upload a JPG/PNG/WebP under 5 MB → thumbnail saves and displays in 16:9 crop.
+2. Paste a YouTube URL → high-res variants are used with fallback.
+3. Scroll the page, a long lesson list, and an admin table → themed track and rounded thumb appear in both light and dark mode.
+4. Hover a scrollbar thumb → gold; drag it → green.
+5. Check that no native square/gray scrollbar remains in site-owned containers.
+
+### 3.10 Accessibility & Typography
 1. Tab through new pages → visible focus on links, buttons, and form fields.
 2. Inspect progress bars → `role="progressbar"` with valid `aria-valuenow`.
 3. Confirm Arabic and Malayalam text in scholar names, book titles, tag labels, and course titles renders without clipping.
-4. Toggle dark mode → all new surfaces, borders, and progress bars remain legible.
+4. Toggle dark mode → all new surfaces, borders, progress bars, and scrollbars remain legible.
 
 ---
 
 ## 4. Merge Readiness
 
-- `0006_phase2_discovery.sql` created and documented for manual execution.
-- `npx tsc --noEmit`, `npm run lint`, and `npm run build` all pass.
-- All manual checklist flows verified.
-- No secrets in `git status`; `.env.local` remains untracked.
-- Commit created on `feat/phase-2-structure`.
-- Ready to merge into `main` and proceed to **Phase 3: Community & Curation Scale**.
+- ✅ Migrations `0006`–`0009` created and documented for manual execution.
+- ✅ `npx tsc --noEmit`, `npm run lint`, and `npm run build` all pass.
+- ✅ Follow-up fixes documented in [completion.md](./completion.md).
+- ⚠️ User must apply migrations `0006`–`0009` in the Supabase SQL Editor.
+- ⚠️ Manual checklist above not yet performed by the user.
+- ✅ Commits created on `feat/phase-2-structure`; working tree clean apart from user-local notes.
+- ⚠️ **Not ready to merge until the two ⚠️ items above are cleared.**
+- Then merge into `main`, update `HANDOVER.md` phase progress, and proceed to **Phase 3: Community & Curation Scale**.
