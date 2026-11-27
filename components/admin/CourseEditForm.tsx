@@ -26,6 +26,7 @@ export function CourseEditForm({ course, subjects, scholars, books }: CourseEdit
   const router = useRouter();
   const [title, setTitle] = useState(course.title);
   const [description, setDescription] = useState(course.description ?? '');
+  const [coverUrl, setCoverUrl] = useState(course.cover_url ?? '');
   const [subjectId, setSubjectId] = useState(course.subject_id);
   const [level, setLevel] = useState<CourseLevel>(course.level);
   const [language, setLanguage] = useState<'en' | 'ml' | 'ar'>(course.language);
@@ -49,6 +50,7 @@ export function CourseEditForm({ course, subjects, scholars, books }: CourseEdit
         .update({
           title: title.trim(),
           description: description.trim() || null,
+          cover_url: coverUrl.trim() || null,
           subject_id: subjectId,
           level,
           language,
@@ -232,6 +234,24 @@ export function CourseEditForm({ course, subjects, scholars, books }: CourseEdit
           onChange={(e) => setDescription(e.target.value)}
           className="w-full rounded-lg border border-line bg-bg px-3.5 py-2 text-sm text-ink focus:border-gold focus:outline-none"
         />
+      </div>
+
+      <div className="space-y-1.5">
+        <label htmlFor="edit-cover" className="block text-sm font-medium text-ink">
+          Thumbnail URL
+        </label>
+        <input
+          id="edit-cover"
+          type="url"
+          dir="auto"
+          value={coverUrl}
+          onChange={(e) => setCoverUrl(e.target.value)}
+          placeholder="https://i.ytimg.com/vi/VIDEO_ID/hqdefault.jpg"
+          className="w-full rounded-lg border border-line bg-bg px-3.5 py-2 text-sm text-ink focus:border-gold focus:outline-none"
+        />
+        <p className="text-xs text-ink-muted">
+          Leave blank to use the first lesson&apos;s YouTube thumbnail.
+        </p>
       </div>
 
       {message && <p className="text-sm text-green">{message}</p>}

@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import { CourseThumbnail } from '@/components/CourseThumbnail';
 import { createClient } from '@/lib/supabase/server';
 import { getCurrentUser } from '@/lib/auth';
 import { Link } from '@/lib/i18n/routing';
@@ -94,6 +95,13 @@ export default async function CourseDetailPage({
   return (
     <div className="space-y-10">
       <div className="space-y-5 rounded-[var(--radius)] border border-line bg-surface p-6 sm:p-8">
+        <CourseThumbnail
+          src={course.cover_url}
+          videoId={items[0]?.youtube_video_id}
+          title={course.title}
+          className="max-w-2xl"
+        />
+
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="meta-label text-gold">
             {subject?.name_en ?? 'Subject'} · {LEVEL_LABELS[course.level]} ·{' '}

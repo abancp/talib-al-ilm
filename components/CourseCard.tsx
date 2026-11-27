@@ -1,4 +1,5 @@
 import { Link } from '@/lib/i18n/routing';
+import { CourseThumbnail } from '@/components/CourseThumbnail';
 import {
   formatDuration,
   LANGUAGE_LABELS,
@@ -40,6 +41,8 @@ export function CourseCard({ course }: { course: CourseCardData }) {
       href={`/courses/${course.slug}`}
       className="group flex flex-col justify-between rounded-[var(--radius)] border border-line bg-surface p-5 transition-colors hover:border-gold"
     >
+      <CourseThumbnail src={course.cover_url} title={course.title} className="mb-4" />
+
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="meta-label text-gold">
