@@ -169,8 +169,12 @@ export const YouTubePlayer = forwardRef<YouTubePlayerHandle, YouTubePlayerProps>
     }
 
     return (
-      <div className="aspect-video w-full overflow-hidden rounded-[var(--radius)] border border-line bg-black [&_iframe]:h-full [&_iframe]:w-full">
+      <div className="relative aspect-video w-full overflow-hidden rounded-[var(--radius)] border border-line bg-black [&_iframe]:h-full [&_iframe]:w-full">
         <div ref={containerRef} className="h-full w-full" />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 rounded-[var(--radius)] border-[3px] border-white"
+        />
       </div>
     );
   },
