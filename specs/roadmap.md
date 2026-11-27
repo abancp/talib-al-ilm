@@ -1,0 +1,102 @@
+# Roadmap — Talab al-Ilm
+
+Implementation is organized into **small, verifiable phases**. Each phase should leave the repository in a clean, runnable state before moving to the next.
+
+---
+
+## Phase 0: Foundations
+*Goal: Visual identity, multilingual/RTL skeleton, and database schema are ready before any feature code.*
+
+- **0.1 Project Scaffold**
+  - Initialize Next.js (App Router, TypeScript, Tailwind CSS) with `npm`.
+  - Configure ESLint, Prettier, Zod env validation, and base folder structure (`app/`, `components/`, `lib/`, `messages/`, `styles/`, `supabase/`).
+- **0.2 Design Tokens & Typography**
+  - Implement `styles/tokens.css` (light `#f6f3ec` and dark `#0f1713` themes, gold/green accents).
+  - Configure `next/font` for English, Malayalam, and Arabic with script-specific line-height and sizing rules.
+- **0.3 i18n & RTL Skeleton**
+  - Set up `next-intl` with `[locale]` routing (`en`, `ml`, `ar`).
+  - Set `dir="rtl"` for `ar`, verify CSS logical properties, and create initial `messages/{en,ml,ar}.json` files with locale switcher + theme toggle.
+- **0.4 Database Schema, RLS & Seed Data**
+  - Create versioned SQL migration files in `supabase/migrations/` for enums, helper functions (`normalize_ar`, `is_curator`, `is_admin`), tables, triggers, RPCs (`search_courses`, `set_item_progress`, `save_position`, `get_shared_note`), RLS policies, and seed `subjects` + `tags`.
+
+---
+
+## Phase 1: MVP (Core Learning Loop)
+*Goal: A student can sign in, browse/search courses in all 3 UI languages, watch lessons with auto-resume, track progress, and take timestamped private notes. Curators can import courses from YouTube playlists.*
+
+- **1.1 Auth & Profile**
+  - Wire Supabase Auth (Google Sign-In + Email Magic Link).
+  - Auto-create `profiles` row, sync `ui_lang` preference, and add sign-in/sign-out UI.
+- **1.2 Admin Playlist Importer & Course Editor**
+  - Build server-side `/api/import-playlist` route using YouTube Data API v3 (`playlistItems.list`, `videos.list`).
+  - Build `/admin` course creation/edit form (assign subject, level, language, format, scholar, book, tags; publish/archive).
+- **1.3 Course Catalog & Search**
+  - Build `/courses` catalog page using `search_courses` RPC with filters (subject, level, language, tag) and debounced search.
+- **1.4 Course Detail Page**
+  - Build `/courses/[slug]` displaying title, scholar, book, level, language, total duration, lesson list, and Enroll / Continue button.
+- **1.5 Embedded Player & Progress Tracking**
+  - Build `/learn/[slug]` with YouTube IFrame Player API.
+  - Capture playback position every 15–30s and on pause (`save_position`); mark lessons complete at ~90% or via manual toggle (`set_item_progress`).
+- **1.6 Private Timestamped Notes**
+  - Add Markdown `<textarea>` + sanitized live preview panel beside the player.
+  - Support capturing current video timestamp and clicking timestamp links to seek the player.
+- **1.7 MVP Multilingual & Visual QA**
+  - Complete `en.json`, `ml.json`, and `ar.json` translations for all MVP screens.
+  - Verify RTL layout, font rendering, and WCAG AA contrast across all 3 locales in light and dark themes.
+
+---
+
+## Phase 2: Structure & Discovery
+*Goal: Deliver the full structured learning experience with Learning Tracks, Scholar/Book pages, and a personal dashboard.*
+
+- **2.1 My Learning Dashboard & Home Strip**
+  - Build `/me` with In Progress, Completed, and "Continue Learning" strip on the Home page.
+- **2.2 Scholars & Books Pages**
+  - Build `/scholars` and `/scholars/[slug]` listing each scholar's bio, channel link, and courses.
+  - Build `/books` and `/books/[slug]` grouping explanations of the same kitab across languages and levels.
+- **2.3 Learning Tracks**
+  - Build `/tracks` and `/tracks/[slug]` displaying ordered levels (vertical/horizontal ladder) and track-level progress.
+  - Add Track builder to `/admin` (assign courses to levels and positions).
+- **2.4 Curator Taxonomy Manager**
+  - Add `/admin` CRUD views for Subjects, Scholars, Books, and Tags (with `en`, `ml`, `ar` labels).
+
+---
+
+## Phase 3: Community & Curation Scale
+*Goal: Enable safe note sharing, student-driven curation, and automated link health.*
+
+- **3.1 Bookmarks**
+  - Allow students to bookmark courses, items, and notes, and view them in `/me`.
+- **3.2 Shared & Public Notes**
+  - Add visibility selector (`private`, `link`, `public`) on notes.
+  - Implement `/notes/share/[token]` (`get_shared_note` RPC) and public notes section on course pages (`public_notes` view).
+- **3.3 Suggestions & Problem Reports**
+  - Build student forms for playlist suggestions and issue reports (`dead_video`, `wrong_order`, `wrong_attribution`, `other`).
+  - Build curator review queues and note moderation controls in `/admin`.
+- **3.4 Scheduled Jobs (Keep-Alive & Weekly Sync)**
+  - Add `.github/workflows/keep-alive.yml` for daily Supabase ping.
+  - Implement `/api/sync` route handler + `.github/workflows/weekly-sync.yml` to detect dead/reordered YouTube videos and flag courses for curator review.
+
+---
+
+## Phase 4: Retention & Offline
+*Goal: Help students build consistent study habits and access notes offline.*
+
+- **4.1 Streaks & Weekly Goals**
+  - Track daily study activity and configurable weekly goals (minutes or lessons).
+- **4.2 Completion Badges**
+  - Award and display completion badges for finished courses and tracks.
+- **4.3 Notes Export & PWA**
+  - Export personal notes to Markdown and PDF.
+  - Add PWA manifest and service worker for installability and offline access to saved notes and course outlines.
+
+---
+
+## Phase 5: Future Extensions (Demand-Driven)
+*Goal: Features to consider after real student feedback.*
+
+- Curator-written self-quiz review questions per course.
+- Reading companion linking a PDF or web page of the kitab per lesson.
+- Study groups with shared progress.
+- Optional email/push study reminders.
+- Moderated per-course discussions and public read-only API.
