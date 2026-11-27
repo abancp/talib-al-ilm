@@ -32,7 +32,7 @@ Current code facts that shape this phase:
 ## 2. Clarified decisions
 
 1. **Scope:** implement the **4a + 4b core** from `custom_plan_4.md`. Reminders, PWA/offline, notes export, and curated reminder texts (**4c**) are deferred.
-2. **Streak policy:** **strict streak**. In the custom plan, “forgiving” meant an optional rest day plus one automatic monthly streak saver, with gentle wording. The user chose **strict**, so there is **no rest day and no streak saver**. A day counts only when its points are at least 1; a missed day breaks the streak. Gentle, non-guilt wording is still retained.
+2. **Streak policy:** **earned rest days, no monthly saver**. Every **6 consecutive active days earn 1 rest day**; 12 consecutive active days earn 2, and so on. One earned rest day automatically covers the next missed day without breaking the streak; an uncovered miss breaks it. Rest credits are derived from `daily_activity` and are not stored in a table. Gentle, non-guilt wording is still retained.
 3. **Privacy:** private-first. The profile, heatmap, hours, notes, and activity are visible only to the student. Opt-in public display is limited to **badges and completed courses** through a narrow read-only RPC. No leaderboards, rankings, or public stats pages.
 4. **Heatmap color:** green, using the five `--heat-*` tokens from the custom plan. Level 4 uses dark green, not gold, so completion/gold stays reserved for existing achievement accents.
 5. **English only:** no locale switcher and no Malayalam/Arabic UI translations. Heatmap labels use `Intl.DateTimeFormat('en')`; badge copy is English. User-generated Arabic/Malayalam text still uses `dir="auto"` and existing script fonts.
@@ -96,9 +96,10 @@ Rules:
 ### 3.4 Streaks
 
 - A day counts when `points >= 1`.
-- Current streak ends today or yesterday; if neither is counted, it is 0.
+- Current streak ends today or yesterday; if neither is counted or rest-covered, it is 0.
 - Longest streak is the best run in available `daily_activity`.
-- No `rest_weekday` and no `streak_savers` table.
+- Rest credits: `floor(active_days_in_current_run / 6)` earned; each missed day consumes one credit. Covered days still count as part of the streak chain and are marked in the heatmap with a small dot.
+- No fixed weekly rest weekday and no `streak_savers` table; rest days are earned, not scheduled.
 - Copy is encouraging: “Welcome back — continue from lesson 12”, never “You lost your streak”.
 
 ---
@@ -136,7 +137,7 @@ Definitions live in `lib/badges.ts`; only earned rows are stored in `user_badges
 Keys: `first_lesson`, `first_note`, `streak_3`, `streak_7`, `streak_30`, `streak_100`, `hours_10`, `hours_50`, `hours_100`, `first_course`, `courses_5`, `track_level`, `track_complete`, `note_taker_50`, `early_return`.
 
 - `check_badges(p_user uuid, p_course uuid default null)` is `security definer`, fixed `search_path`, uses `on conflict do nothing`, and is called after qualifying activity writes.
-- Streak badges use the same strict calculation as the client.
+- Streak badges use the same earned-rest-day calculation as the client.
 - `early_return` is awarded when a course is completed and it has a completed lesson older than 30 days.
 - Badges are never removed.
 
@@ -210,7 +211,7 @@ Reuse `ProgressBar`, `EmptyState`, `LearningCourseCard`, `CourseThumbnail`, and 
 2. Watch, note, lesson, and course points follow the exact formula and caps.
 3. A student cannot insert/update/delete points or badges directly, and cannot read another student's activity.
 4. Completing/unmarking/recompleting a lesson or course awards points only once.
-5. `/me/profile` shows correct totals, strict current/longest streaks, and a 53×7 heatmap.
+5. `/me/profile` shows correct totals, current/longest streaks with earned rest days, and a 53×7 heatmap.
 6. `/me/settings` saves timezone/week start/goal/privacy without changing `role`.
 7. Weekly ring, finish-by pace, milestone toasts, Continue learning, and completion summary work from existing progress data.
 8. Badges are awarded server-side, shown on own profile, and never removed.

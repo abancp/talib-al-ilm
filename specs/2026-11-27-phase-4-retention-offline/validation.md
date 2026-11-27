@@ -89,18 +89,21 @@ Expected:
 10. Complete a course → 10 points once; unmark a lesson, re-complete → still one 10-point award.
 11. Rerun `0012` → no duplicate backfill rows or duplicate points.
 
-## 4. Heatmap, profile & strict streaks
+## 4. Heatmap, profile & earned-rest streaks
 
 1. Open `/me/profile` → header, six stat tiles, heatmap, ring, shelves, badges, recent notes, settings link appear in that order.
 2. Heatmap has 53 week columns and 7 rows, correct month/weekday labels in English, and legend levels `0/1–2/3–5/6–9/10+`.
 3. Hover/tap a square → date, points, lessons, minutes, and notes are shown.
 4. Keyboard arrows move across squares and each has an accessible label.
 5. Mobile heatmap scrolls horizontally with the current week visible.
-6. Strict streak: active today → current streak includes today.
+6. Active today → current streak includes today.
 7. Active yesterday but not today → streak still includes yesterday.
-8. One missed day in the middle → current streak resets; longest streak keeps the best earlier run.
-9. No active day today or yesterday → current streak = 0.
-10. Rest day and streak saver controls/tables do **not** exist.
+8. Six consecutive active days → one earned rest day is available.
+9. A missed day after six active days is covered, marked with a rest dot, and the streak continues.
+10. Twelve consecutive active days → two rest days are available; two missed days are covered.
+11. An uncovered miss breaks the current streak; longest keeps the best earlier run.
+12. No active/rest-covered day today or yesterday → current streak = 0.
+13. No fixed rest weekday control and no `streak_savers` table exist.
 
 ## 5. Goals, pace & course motivation
 
@@ -129,7 +132,7 @@ Expected:
 1. `npm test` passes unit tests for:
    - every points example and cap from `custom_plan_4.md`;
    - heatmap boundaries `0,1,2,3,5,6,9,10`;
-   - strict streak gaps, today/yesterday, year boundary;
+   - earned-rest-day streaks (6/12 days, covered/uncovered gaps), today/yesterday, year boundary;
    - week-start boundaries and weekly goal progress;
    - pace messages.
 2. `npx tsc --noEmit` passes.
@@ -151,7 +154,7 @@ Expected:
 ## 9. Explicitly not applicable in this scope
 
 - PWA install/offline queue, notes export, reminders, weekly email, curated ayah/hadith texts.
-- Rest day and streak saver behavior (strict streak chosen).
+- Fixed weekly rest weekday and monthly streak saver (earned rest days replace them).
 - Malayalam/Arabic UI localization.
 
 ## 10. Merge readiness
