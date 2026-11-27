@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { CourseThumbnail } from '@/components/CourseThumbnail';
 import { createClient } from '@/lib/supabase/client';
 import { useRouter } from '@/lib/i18n/routing';
 import {
@@ -36,44 +37,112 @@ export function CourseEditForm({ course, subjects, scholars, books }: CourseEdit
   const [status, setStatus] = useState<CourseStatus>(course.status);
 
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [message, setMessage] = useState('');
+
+  const bucket = 'course-thumbnails';
+  const storagePath = `courses/${course.id}/thumbnail`;
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  async function persist(nextCoverUrl?: string | null): Promise<boolean> {
+    const supabase = createClient();
+    const { error } = await supabase
+      .from('courses')
+      .update({
+        title: title.trim(),
+        description: description.trim() || null,
+        cover_url:
+          nextCoverUrl !== undefined ? nextCoverUrl : coverUrl.trim() || null,
+        subject_id: subjectId,
+        level,
+        language,
+        format,
+        scholar_id: scholarId || null,
+        book_id: bookId || null,
+        status,
+        published_at:
+          status === 'published' && !course.published_at
+            ? new Date().toISOString()
+            : course.published_at,
+      })
+      .eq('id', course.id);
+
+    if (error) {
+      setMessage(error.message);
+      return false;
+    }
+    setMessage('Course saved.');
+    router.refresh();
+    return true;
+  }
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
     setMessage('');
-
     try {
-      const supabase = createClient();
-      const { error } = await supabase
-        .from('courses')
-        .update({
-          title: title.trim(),
-          description: description.trim() || null,
-          cover_url: coverUrl.trim() || null,
-          subject_id: subjectId,
-          level,
-          language,
-          format,
-          scholar_id: scholarId || null,
-          book_id: bookId || null,
-          status,
-          published_at:
-            status === 'published' && !course.published_at
-              ? new Date().toISOString()
-              : course.published_at,
-        })
-        .eq('id', course.id);
-
-      if (error) {
-        setMessage(error.message);
-      } else {
-        setMessage('Course saved.');
-        router.refresh();
-      }
+      await persist();
     } finally {
       setSaving(false);
     }
+  }
+
+  async function handleUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setMessage('');
+    if (!file.type.startsWith('image/')) {
+      setMessage('Please choose an image file.');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setMessage('Image must be 5 MB or smaller.');
+      return;
+    }
+
+    setUploading(true);
+    try {
+      const supabase = createClient();
+      const { error: uploadError } = await supabase.storage
+        .from(bucket)
+        .upload(storagePath, file, { upsert: true, contentType: file.type });
+
+      if (uploadError) {
+        setMessage(uploadError.message);
+        return;
+      }
+
+      const { data } = supabase.storage.from(bucket).getPublicUrl(storagePath);
+      if (!data.publicUrl) {
+        setMessage('Could not resolve the uploaded image URL.');
+        return;
+      }
+
+      setCoverUrl(data.publicUrl);
+      if (await persist(data.publicUrl)) {
+        setMessage('Thumbnail uploaded and saved.');
+      }
+    } finally {
+      setUploading(false);
+      if (fileRef.current) fileRef.current.value = '';
+    }
+  }
+
+  async function handleRemoveThumbnail() {
+    setMessage('');
+    const supabase = createClient();
+
+    if (coverUrl.includes(`/${bucket}/`)) {
+      const { error } = await supabase.storage.from(bucket).remove([storagePath]);
+      if (error) {
+        setMessage(error.message);
+        return;
+      }
+    }
+
+    setCoverUrl('');
+    await persist(null);
   }
 
   return (
@@ -236,29 +305,65 @@ export function CourseEditForm({ course, subjects, scholars, books }: CourseEdit
         />
       </div>
 
-      <div className="space-y-1.5">
-        <label htmlFor="edit-cover" className="block text-sm font-medium text-ink">
-          Thumbnail URL
-        </label>
-        <input
-          id="edit-cover"
-          type="url"
-          dir="auto"
-          value={coverUrl}
-          onChange={(e) => setCoverUrl(e.target.value)}
-          placeholder="https://i.ytimg.com/vi/VIDEO_ID/hqdefault.jpg"
-          className="w-full rounded-lg border border-line bg-bg px-3.5 py-2 text-sm text-ink focus:border-gold focus:outline-none"
-        />
-        <p className="text-xs text-ink-muted">
-          Leave blank to use the first lesson&apos;s YouTube thumbnail.
-        </p>
+      <div className="space-y-4">
+        <div className="space-y-1.5">
+          <span className="block text-sm font-medium text-ink">Thumbnail preview</span>
+          <CourseThumbnail src={coverUrl} title={title} className="max-w-sm" />
+        </div>
+
+        <div className="space-y-1.5">
+          <label htmlFor="edit-cover-file" className="block text-sm font-medium text-ink">
+            Upload image
+          </label>
+          <input
+            ref={fileRef}
+            id="edit-cover-file"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={handleUpload}
+            disabled={uploading}
+            className="block w-full text-sm text-ink file:me-3 file:rounded-lg file:border file:border-line file:bg-bg file:px-3 file:py-2 file:text-sm file:text-ink hover:file:border-gold disabled:opacity-60"
+          />
+          <p className="text-xs text-ink-muted">
+            JPG, PNG or WebP, up to 5 MB. Stored in the course-thumbnails bucket.
+          </p>
+        </div>
+
+        <div className="space-y-1.5">
+          <label htmlFor="edit-cover" className="block text-sm font-medium text-ink">
+            Or thumbnail URL
+          </label>
+          <input
+            id="edit-cover"
+            type="url"
+            dir="auto"
+            value={coverUrl}
+            onChange={(e) => setCoverUrl(e.target.value)}
+            placeholder="https://i.ytimg.com/vi/VIDEO_ID/maxresdefault.jpg"
+            className="w-full rounded-lg border border-line bg-bg px-3.5 py-2 text-sm text-ink focus:border-gold focus:outline-none"
+          />
+          <p className="text-xs text-ink-muted">
+            Leave blank to use the first lesson&apos;s YouTube thumbnail.
+          </p>
+        </div>
+
+        {coverUrl && (
+          <button
+            type="button"
+            onClick={handleRemoveThumbnail}
+            disabled={uploading}
+            className="text-sm text-red-500 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:opacity-60"
+          >
+            Remove thumbnail
+          </button>
+        )}
       </div>
 
       {message && <p className="text-sm text-green">{message}</p>}
 
       <button
         type="submit"
-        disabled={saving}
+        disabled={saving || uploading}
         className="rounded-lg bg-green px-5 py-2 text-sm font-medium text-surface transition-opacity hover:opacity-90 disabled:opacity-50"
       >
         {saving ? 'Saving…' : 'Save Changes'}

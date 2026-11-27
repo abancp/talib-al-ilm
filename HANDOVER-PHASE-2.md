@@ -134,13 +134,14 @@ Key files:
 
 ## 3. Database Migration — MUST RUN
 
-New file:
+New files:
 
 ```
 supabase/migrations/0006_phase2_discovery.sql
+supabase/migrations/0007_course_thumbnail_storage.sql
 ```
 
-It adds:
+`0006` adds:
 
 - `subjects.description text`
 - `scholars.notes text`
@@ -154,14 +155,20 @@ It adds:
   - `tracks (status, position)`
   - `track_courses (course_id)`
 
+`0007` creates the public `course-thumbnails` storage bucket with curator-only
+insert/update/delete policies and public read. It is required for the
+**Upload image** control in the course editor.
+
 **Tell the user:**
 
 > Open the Supabase SQL Editor for `ebslogebzcimrfsobxwi`, paste
-> `supabase/migrations/0006_phase2_discovery.sql`, and run it after `0001`–`0005`.
+> `supabase/migrations/0006_phase2_discovery.sql`, then
+> `supabase/migrations/0007_course_thumbnail_storage.sql`, and run them in that
+> order after `0001`–`0005`.
 
 Without `0006`, the admin tracks list will fail because it orders by
 `tracks.updated_at`, and the new taxonomy description/notes fields will not
-exist.
+exist. Without `0007`, thumbnail uploads will be rejected by Storage RLS.
 
 ---
 

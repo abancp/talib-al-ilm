@@ -99,7 +99,6 @@ export default async function CourseDetailPage({
           src={course.cover_url}
           videoId={items[0]?.youtube_video_id}
           title={course.title}
-          className="max-w-2xl"
         />
 
         <div className="flex flex-wrap items-center justify-between gap-3">
