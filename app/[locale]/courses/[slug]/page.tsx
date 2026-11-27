@@ -1,5 +1,7 @@
 import { notFound } from 'next/navigation';
 import { CourseThumbnail } from '@/components/CourseThumbnail';
+import { BookmarkButton } from '@/components/BookmarkButton';
+import { PublicNotesPanel } from '@/components/PublicNotesPanel';
 import { createClient } from '@/lib/supabase/server';
 import { getCurrentUser } from '@/lib/auth';
 import { watchProgressPct } from '@/lib/progress';
@@ -15,6 +17,7 @@ import {
   type CourseItem,
   type CourseScholar,
   type Enrollment,
+  type PublicNote,
   type Scholar,
   type Subject,
 } from '@/lib/types/database';
@@ -36,7 +39,7 @@ export default async function CourseDetailPage({
   const course = courseData as Course | null;
   if (!course) notFound();
 
-  const [itemsRes, subjectRes, scholarRes, bookRes, courseScholarsRes, currentUser] =
+  const [itemsRes, subjectRes, scholarRes, bookRes, courseScholarsRes, publicNotesRes, currentUser] =
     await Promise.all([
       supabase.from('course_items').select('*').eq('course_id', course.id).order('position'),
       supabase.from('subjects').select('*').eq('id', course.subject_id).single(),
@@ -51,6 +54,12 @@ export default async function CourseDetailPage({
         .select('course_id, scholar_id, role, position, scholars(name_en)')
         .eq('course_id', course.id)
         .order('position'),
+      supabase
+        .from('public_notes')
+        .select('*')
+        .eq('course_id', course.id)
+        .order('created_at', { ascending: false })
+        .limit(50),
       getCurrentUser(),
     ]);
 
@@ -58,6 +67,7 @@ export default async function CourseDetailPage({
   const subject = subjectRes.data as Subject | null;
   const scholar = scholarRes.data as Scholar | null;
   const book = bookRes.data as Book | null;
+  const publicNotes = (publicNotesRes.data as PublicNote[] | null) ?? [];
 
   type CourseScholarJoin = CourseScholar & { scholars: { name_en: string } | null };
   const joinedScholars = ((courseScholarsRes.data as CourseScholarJoin[] | null) ?? [])
@@ -73,8 +83,10 @@ export default async function CourseDetailPage({
 
   let enrollment: Enrollment | null = null;
   let watchPositions: { item_id: string; max_position_sec: number }[] = [];
+  let savedCourse = false;
+  let savedNoteIds: string[] = [];
   if (currentUser) {
-    const [enrRes, progressRes] = await Promise.all([
+    const [enrRes, progressRes, bookmarksRes] = await Promise.all([
       supabase
         .from('enrollments')
         .select('*')
@@ -86,9 +98,21 @@ export default async function CourseDetailPage({
         .select('item_id, max_position_sec')
         .eq('user_id', currentUser.userId)
         .eq('course_id', course.id),
+      supabase
+        .from('bookmarks')
+        .select('target_type, target_id')
+        .eq('user_id', currentUser.userId),
     ]);
     enrollment = enrRes.data as Enrollment | null;
     watchPositions = (progressRes.data as { item_id: string; max_position_sec: number }[] | null) ?? [];
+    const bookmarkRows =
+      (bookmarksRes.data as { target_type: string; target_id: string }[] | null) ?? [];
+    savedCourse = bookmarkRows.some(
+      (row) => row.target_type === 'course' && row.target_id === course.id,
+    );
+    savedNoteIds = bookmarkRows
+      .filter((row) => row.target_type === 'note')
+      .map((row) => row.target_id);
   }
 
   const completedSet = new Set(enrollment?.completed_item_ids ?? []);
@@ -178,6 +202,19 @@ export default async function CourseDetailPage({
                 {completedSet.size} of {course.item_count} lessons completed
               </span>
             )}
+            {currentUser && (
+              <BookmarkButton
+                targetType="course"
+                targetId={course.id}
+                initialSaved={savedCourse}
+              />
+            )}
+            <Link href={`/report?course=${course.slug}`} className="text-xs text-ink-muted hover:text-ink">
+              Report issue
+            </Link>
+            <Link href="/suggest" className="text-xs text-ink-muted hover:text-ink">
+              Suggest a course
+            </Link>
           </div>
         </div>
 
@@ -225,6 +262,13 @@ export default async function CourseDetailPage({
           )}
         </aside>
       </div>
+
+      <PublicNotesPanel
+        courseId={course.id}
+        initialNotes={publicNotes}
+        savedNoteIds={savedNoteIds}
+        canBookmark={Boolean(currentUser)}
+      />
 
       <p className="text-xs text-ink-muted">
         Note: Talab al-Ilm provides educational organization only and does not issue religious

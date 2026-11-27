@@ -3,6 +3,10 @@ export type CourseLevel = 'foundation' | 'beginner' | 'intermediate' | 'advanced
 export type CourseStatus = 'draft' | 'published' | 'archived';
 export type CourseFormat = 'sharh' | 'lecture_series' | 'qna' | 'short_course' | 'khutbah_series';
 export type NoteVisibility = 'private' | 'link' | 'public';
+export type NotePublicState = 'none' | 'requested' | 'published' | 'rejected';
+export type BookmarkTarget = 'course' | 'item' | 'note';
+export type RequestStatus = 'open' | 'accepted' | 'rejected' | 'resolved';
+export type ReportType = 'dead_video' | 'wrong_order' | 'wrong_attribution' | 'other';
 export type ScholarRole = 'class_by' | 'explanation_by' | 'author' | 'translator';
 
 export interface CourseScholar {
@@ -151,9 +155,81 @@ export interface Note {
   body_md: string;
   visibility: NoteVisibility;
   share_token: string;
+  public_state: NotePublicState;
+  public_description: string | null;
+  review_note: string | null;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
   created_at: string;
   updated_at: string;
 }
+
+export interface PublicNote {
+  id: string;
+  course_id: string;
+  item_id: string | null;
+  timestamp_sec: number | null;
+  body_md: string;
+  public_description: string | null;
+  author_name: string;
+  created_at: string;
+  course_slug?: string;
+  course_title?: string;
+}
+
+export interface Bookmark {
+  user_id: string;
+  target_type: BookmarkTarget;
+  target_id: string;
+  created_at: string;
+}
+
+export interface Suggestion {
+  id: string;
+  user_id: string;
+  playlist_url: string;
+  note: string | null;
+  status: RequestStatus;
+  created_at: string;
+}
+
+export interface ProblemReport {
+  id: string;
+  user_id: string;
+  course_id: string | null;
+  item_id: string | null;
+  type: ReportType;
+  message: string | null;
+  status: RequestStatus;
+  created_at: string;
+}
+
+export const NOTE_PUBLIC_STATE_LABELS: Record<NotePublicState, string> = {
+  none: 'Private',
+  requested: 'Public requested',
+  published: 'Public',
+  rejected: 'Not approved',
+};
+
+export const BOOKMARK_TARGET_LABELS: Record<BookmarkTarget, string> = {
+  course: 'Courses',
+  item: 'Lessons',
+  note: 'Notes',
+};
+
+export const REPORT_TYPE_LABELS: Record<ReportType, string> = {
+  dead_video: 'Dead video',
+  wrong_order: 'Wrong lesson order',
+  wrong_attribution: 'Wrong attribution',
+  other: 'Other issue',
+};
+
+export const REQUEST_STATUS_LABELS: Record<RequestStatus, string> = {
+  open: 'Open',
+  accepted: 'Accepted',
+  rejected: 'Rejected',
+  resolved: 'Resolved',
+};
 
 export const LEVEL_LABELS: Record<CourseLevel, string> = {
   foundation: 'Foundation',

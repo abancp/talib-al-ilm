@@ -1,6 +1,6 @@
 import { Link } from '@/lib/i18n/routing';
 
-type AdminSection = 'courses' | 'tracks' | 'subjects' | 'scholars' | 'books' | 'tags';
+type AdminSection = 'courses' | 'tracks' | 'subjects' | 'scholars' | 'books' | 'tags' | 'reviews';
 
 const links: Array<{ href: string; label: string; section: AdminSection }> = [
   { href: '/admin', label: 'Courses', section: 'courses' },
@@ -9,6 +9,7 @@ const links: Array<{ href: string; label: string; section: AdminSection }> = [
   { href: '/admin/scholars', label: 'Scholars', section: 'scholars' },
   { href: '/admin/books', label: 'Books', section: 'books' },
   { href: '/admin/tags', label: 'Tags', section: 'tags' },
+  { href: '/admin/reviews', label: 'Reviews', section: 'reviews' },
 ];
 
 export function AdminNav({ active }: { active?: AdminSection }) {

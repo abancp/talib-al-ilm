@@ -124,8 +124,10 @@ Expected:
 
 - ✅ Branch `feat/phase-3-community-curation` created from merged `main`.
 - ✅ Spec written and user decisions recorded.
+- ✅ Code implemented for 3.1–3.3; 3.4 explicitly deferred.
 - ⬜ Migration `0009_phase3_community.sql` applied by user.
 - ⬜ Sections 2–8 completed manually.
-- ⬜ `npx tsc --noEmit`, `npm run lint`, `npm run build` pass.
-- ⬜ Commit created on the branch.
+- ✅ `npx tsc --noEmit`, `npm run lint`, `npm run build` pass.
+- ✅ CSS logical-property audit passes.
+- ✅ Commit created on the branch.
 - ⬜ User approves merge to `main`; then start Phase 4 on a new branch.
