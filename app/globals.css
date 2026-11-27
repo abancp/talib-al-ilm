@@ -1,0 +1,26 @@
+@import 'tailwindcss';
+@import '../styles/tokens.css';
+@import '../styles/typography.css';
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-gold: var(--accent-gold);
+  --color-green: var(--accent-green);
+  --color-line: var(--line);
+  --radius-card: var(--radius);
+}
+
+html {
+  background-color: var(--bg);
+  color: var(--ink);
+}
+
+body {
+  background-color: var(--bg);
+  color: var(--ink);
+  min-height: 100dvh;
+  margin: 0;
+}

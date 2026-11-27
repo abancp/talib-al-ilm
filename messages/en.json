@@ -1,0 +1,32 @@
+{
+  "site": {
+    "name": "Talab al-Ilm",
+    "tagline": "Structured Islamic learning from curated scholar playlists.",
+    "metaLabel": "Foundations · Structured Paths"
+  },
+  "nav": {
+    "home": "Home",
+    "catalog": "Courses",
+    "tracks": "Tracks",
+    "myLearning": "My Learning",
+    "signIn": "Sign in"
+  },
+  "controls": {
+    "language": "Language",
+    "theme": "Theme",
+    "light": "Light",
+    "dark": "Dark"
+  },
+  "home": {
+    "arabicBanner": "طَلَبُ الْعِلْمِ",
+    "heading": "Know what to study next, in what order, and where you stopped.",
+    "description": "Free, distraction-free courses curated from authentic YouTube lecture series and kitab explanations in English, Malayalam, and Arabic.",
+    "status": "Phase 0 foundation is active — catalog, player, and study notes are coming in Phase 1.",
+    "sampleCardLabel": "Sample Kitab · Aqidah",
+    "sampleCardTitle": "Usul al-Thalatha (The Three Fundamental Principles)",
+    "sampleCardMeta": "Foundation Level · 12 lessons"
+  },
+  "footer": {
+    "note": "Organize, do not host. All lectures remain on YouTube with full scholar attribution."
+  }
+}

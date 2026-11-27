@@ -1,0 +1,76 @@
+/* Script-specific typography rules for English, Malayalam, and Arabic */
+
+:root {
+  --font-en-ui: var(--font-inter), system-ui, -apple-system, sans-serif;
+  --font-en-display: var(--font-source-serif), Georgia, serif;
+  --font-ml-body: var(--font-anek-malayalam), 'Manjari', sans-serif;
+  --font-ml-display: var(--font-noto-serif-malayalam), 'Manjari', serif;
+  --font-ar-body: var(--font-amiri), 'Scheherazade New', serif;
+  --font-ar-display: var(--font-aref-ruqaa), 'Amiri', serif;
+}
+
+html[lang='en'] body {
+  font-family: var(--font-en-ui);
+  line-height: 1.5;
+}
+
+html[lang='ml'] body {
+  font-family: var(--font-ml-body);
+  font-size: 1.0625rem; /* ~17px: 1px larger than Latin */
+  line-height: 1.8;
+}
+
+html[lang='ar'] body {
+  font-family: var(--font-ar-body);
+  font-size: 1.125rem; /* ~18px: 2px larger than Latin */
+  line-height: 2;
+}
+
+/* Explicit per-script helpers for mixed-language content */
+[lang='ar'] {
+  font-family: var(--font-ar-body);
+  line-height: 2;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+[lang='ml'] {
+  font-family: var(--font-ml-body);
+  line-height: 1.8;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+.font-en-display {
+  font-family: var(--font-en-display);
+}
+
+.font-ml-display {
+  font-family: var(--font-ml-display);
+  line-height: 1.75;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+.font-ar-display {
+  font-family: var(--font-ar-display);
+  line-height: 2;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+/* Latin-only uppercase metadata labels */
+.meta-label {
+  font-family: var(--font-en-ui);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+html[lang='ml'] .meta-label,
+html[lang='ar'] .meta-label {
+  font-family: inherit;
+  letter-spacing: 0;
+  text-transform: none;
+}
