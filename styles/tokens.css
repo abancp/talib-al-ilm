@@ -7,6 +7,10 @@
   --accent-green: #1f4d3a;
   --line: #e4ddcc;
   --radius: 14px;
+  --scroll-track: #efe9db;
+  --scroll-thumb: #cbb98f;
+  --scroll-thumb-hover: var(--accent-gold);
+  --scroll-thumb-active: var(--accent-green);
 }
 
 [data-theme='dark'] {
@@ -17,4 +21,8 @@
   --accent-gold: #d2ac5a;
   --accent-green: #6fb08f;
   --line: #24332b;
+  --scroll-track: #101a15;
+  --scroll-thumb: #3a4d42;
+  --scroll-thumb-hover: var(--accent-gold);
+  --scroll-thumb-active: var(--accent-green);
 }
