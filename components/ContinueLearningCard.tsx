@@ -1,0 +1,49 @@
+import { Link } from '@/lib/i18n/routing';
+import { ProgressRing } from '@/components/ProgressRing';
+import { formatDuration } from '@/lib/types/database';
+import type { LearningCourse } from '@/lib/learning';
+import { paceMessage } from '@/lib/activity';
+
+interface ContinueLearningCardProps {
+  entry: LearningCourse;
+  today: string;
+}
+
+export function ContinueLearningCard({ entry, today }: ContinueLearningCardProps) {
+  const remaining = Math.max(0, entry.course.item_count - entry.completedCount);
+  const href = entry.enrollment.last_item_id
+    ? `/learn/${entry.course.slug}?item=${entry.enrollment.last_item_id}`
+    : `/learn/${entry.course.slug}`;
+
+  return (
+    <article className="rounded-[var(--radius)] border border-line bg-surface p-5 sm:p-6">
+      <div className="flex flex-wrap items-center gap-5">
+        <ProgressRing value={entry.progressPct} label={`${entry.course.title} progress`} size={84} />
+        <div className="min-w-0 flex-1 space-y-2">
+          <p className="meta-label text-gold">Continue learning</p>
+          <h2 dir="auto" lang={entry.course.language} className="font-en-display text-xl font-semibold text-ink">
+            {entry.course.title}
+          </h2>
+          {entry.lastItemTitle && (
+            <p className="text-sm text-ink-muted">
+              Next: <span className="text-ink">{entry.lastItemTitle}</span>
+            </p>
+          )}
+          <p className="text-xs text-ink-muted">
+            {formatDuration(entry.course.total_duration_sec)} total · {remaining} lesson
+            {remaining === 1 ? '' : 's'} left
+          </p>
+          <p className="text-xs text-ink-muted">
+            {paceMessage(remaining, entry.enrollment.target_date, today)}
+          </p>
+        </div>
+        <Link
+          href={href}
+          className="rounded-lg bg-green px-5 py-2.5 text-sm font-medium text-surface transition-opacity hover:opacity-90"
+        >
+          Resume →
+        </Link>
+      </div>
+    </article>
+  );
+}

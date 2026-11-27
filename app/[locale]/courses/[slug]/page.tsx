@@ -3,8 +3,13 @@ import { CourseThumbnail } from '@/components/CourseThumbnail';
 import { BookmarkButton } from '@/components/BookmarkButton';
 import { PublicNotesPanel } from '@/components/PublicNotesPanel';
 import { PublicNoteCollectionsPanel } from '@/components/PublicNoteCollectionsPanel';
+import { ProgressRing } from '@/components/ProgressRing';
+import { CourseTargetDate } from '@/components/CourseTargetDate';
+import { MilestoneToasts } from '@/components/MilestoneToasts';
 import { createClient } from '@/lib/supabase/server';
 import { getCurrentUser } from '@/lib/auth';
+import { getTrackEntries } from '@/lib/learning';
+import { paceMessage, todayInTimezone } from '@/lib/activity';
 import { watchProgressPct } from '@/lib/progress';
 import { Link } from '@/lib/i18n/routing';
 import {
@@ -129,6 +134,37 @@ export default async function CourseDetailPage({
     course.item_count > 0 ? Math.round((completedSet.size / course.item_count) * 100) : 0,
     watchProgressPct(items, watchPositions, enrollment?.completed_item_ids ?? []),
   );
+  const today = todayInTimezone(currentUser?.profile?.timezone ?? 'UTC');
+  const remainingLessons = Math.max(0, course.item_count - completedSet.size);
+
+  let nextCourseSlug: string | null = null;
+  let trackLevelDone = false;
+  let courseNotesCount = 0;
+  if (currentUser && enrollment) {
+    const [trackLinksRes, notesCountRes] = await Promise.all([
+      supabase.from('track_courses').select('track_id').eq('course_id', course.id).limit(1),
+      supabase
+        .from('notes')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', currentUser.userId)
+        .eq('course_id', course.id),
+    ]);
+    courseNotesCount = notesCountRes.count ?? 0;
+
+    const trackId = (trackLinksRes.data as { track_id: string }[] | null)?.[0]?.track_id;
+    if (trackId) {
+      const entries = await getTrackEntries(supabase, trackId, currentUser.userId);
+      const index = entries.findIndex((entry) => entry.course.id === course.id);
+      const currentLevel = index >= 0 ? entries[index].trackCourse.level : null;
+      nextCourseSlug =
+        entries.slice(index + 1).find((entry) => !entry.completed)?.course.slug ?? null;
+      trackLevelDone =
+        currentLevel !== null &&
+        entries
+          .filter((entry) => entry.trackCourse.level === currentLevel)
+          .every((entry) => entry.completed);
+    }
+  }
 
   const titleFontClass =
     course.language === 'ar'
@@ -200,6 +236,7 @@ export default async function CourseDetailPage({
           </div>
 
           <div className="flex flex-wrap items-center gap-4 pt-2">
+            <ProgressRing value={progressPct} label={`${course.title} progress`} size={64} />
             <Link
               href={`/learn/${course.slug}`}
               className="rounded-lg bg-green px-5 py-2.5 text-sm font-medium text-surface transition-opacity hover:opacity-90"
@@ -225,6 +262,33 @@ export default async function CourseDetailPage({
               Suggest a course
             </Link>
           </div>
+
+          {currentUser && enrollment && (
+            <div className="flex flex-wrap items-center gap-4 border-t border-line pt-4">
+              <CourseTargetDate courseId={course.id} initialDate={enrollment.target_date} />
+              <span className="text-xs text-ink-muted">
+                {paceMessage(remainingLessons, enrollment.target_date, today)}
+              </span>
+            </div>
+          )}
+
+          {enrollment?.completed_at && (
+            <div className="space-y-2 rounded-[var(--radius)] border border-line bg-bg p-4">
+              <p className="meta-label text-gold">Course complete</p>
+              <p className="text-sm text-ink">
+                {course.item_count} lessons · {formatDuration(course.total_duration_sec)} watched ·{' '}
+                {courseNotesCount} notes written
+              </p>
+              <p className="text-xs text-ink-muted">
+                A calm summary of what you finished. Keep going only when you are ready.
+              </p>
+              {nextCourseSlug && (
+                <Link href={`/courses/${nextCourseSlug}`} className="text-sm font-medium text-green hover:underline">
+                  Next in track →
+                </Link>
+              )}
+            </div>
+          )}
         </div>
 
         <aside className="min-w-0 space-y-3 lg:sticky lg:top-6 lg:self-start">
@@ -288,6 +352,12 @@ export default async function CourseDetailPage({
         Note: Talab al-Ilm provides educational organization only and does not issue religious
         rulings. Please refer personal or religious questions to qualified scholars.
       </p>
+
+      <MilestoneToasts
+        courseId={course.id}
+        progressPct={progressPct}
+        trackLevelDone={trackLevelDone}
+      />
     </div>
   );
 }

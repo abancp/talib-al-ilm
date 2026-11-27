@@ -38,6 +38,19 @@ export function addDays(day: string, count: number): string {
   return formatDay(new Date(parseDay(day).getTime() + count * DAY_MS));
 }
 
+export function todayInTimezone(timezone: string): string {
+  try {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: timezone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(new Date());
+  } catch {
+    return new Date().toISOString().slice(0, 10);
+  }
+}
+
 export function dayDifference(from: string, to: string): number {
   return Math.round((parseDay(to).getTime() - parseDay(from).getTime()) / DAY_MS);
 }
