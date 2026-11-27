@@ -83,6 +83,36 @@ export async function fetchVideoOEmbed(
   }
 }
 
+function durationTextToSeconds(text: string): number {
+  const parts = text
+    .trim()
+    .split(':')
+    .map((part) => Number(part));
+  if (parts.length === 0 || parts.some((part) => !Number.isFinite(part))) return 0;
+  return parts.reduce((total, part) => total * 60 + part, 0);
+}
+
+function findBadgeText(node: unknown): string | null {
+  if (!node || typeof node !== 'object') return null;
+  if (Array.isArray(node)) {
+    for (const item of node) {
+      const found = findBadgeText(item);
+      if (found) return found;
+    }
+    return null;
+  }
+
+  const record = node as Record<string, unknown>;
+  const badge = record.thumbnailBadgeViewModel as { text?: string } | undefined;
+  if (badge?.text?.trim()) return badge.text.trim();
+
+  for (const value of Object.values(record)) {
+    const found = findBadgeText(value);
+    if (found) return found;
+  }
+  return null;
+}
+
 function collectPlaylistVideos(
   node: unknown,
   out: Array<{ videoId: string; title: string; durationSec: number }>,
@@ -95,17 +125,43 @@ function collectPlaylistVideos(
   }
 
   const record = node as Record<string, unknown>;
+
   const renderer = record.playlistVideoRenderer as Record<string, unknown> | undefined;
   if (renderer && typeof renderer.videoId === 'string') {
     const videoId = renderer.videoId;
     if (!seen.has(videoId)) {
       seen.add(videoId);
-      const titleObj = renderer.title as { runs?: Array<{ text?: string }>; simpleText?: string } | undefined;
+      const titleObj = renderer.title as {
+        runs?: Array<{ text?: string }>;
+        simpleText?: string;
+      } | undefined;
       const title =
         titleObj?.runs?.map((r) => r.text ?? '').join('').trim() ||
         titleObj?.simpleText?.trim() ||
         `Lesson (${videoId})`;
       const durationSec = Number(renderer.lengthSeconds ?? 0) || 0;
+      out.push({ videoId, title, durationSec });
+    }
+  }
+
+  // Current YouTube playlists use lockupViewModel instead of playlistVideoRenderer.
+  const lockup = record.lockupViewModel as Record<string, unknown> | undefined;
+  if (
+    lockup &&
+    typeof lockup.contentId === 'string' &&
+    /^[A-Za-z0-9_-]{11}$/.test(lockup.contentId) &&
+    lockup.contentType === 'LOCKUP_CONTENT_TYPE_VIDEO'
+  ) {
+    const videoId = lockup.contentId;
+    if (!seen.has(videoId)) {
+      seen.add(videoId);
+      const metadata = lockup.metadata as {
+        lockupMetadataViewModel?: { title?: { content?: string } };
+      } | undefined;
+      const title =
+        metadata?.lockupMetadataViewModel?.title?.content?.trim() || `Lesson (${videoId})`;
+      const badgeText = findBadgeText(lockup.contentImage);
+      const durationSec = badgeText ? durationTextToSeconds(badgeText) : 0;
       out.push({ videoId, title, durationSec });
     }
   }
