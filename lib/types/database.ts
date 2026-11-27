@@ -102,6 +102,15 @@ export interface CourseItem {
   is_available: boolean;
 }
 
+export interface ItemProgress {
+  user_id: string;
+  course_id: string;
+  item_id: string;
+  last_position_sec: number;
+  max_position_sec: number;
+  updated_at: string;
+}
+
 export interface Track {
   id: string;
   slug: string;

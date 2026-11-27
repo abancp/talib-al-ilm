@@ -1,9 +1,11 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { watchProgressPct } from './progress';
 import {
   LEVEL_RANK,
   type Course,
   type CourseItem,
   type Enrollment,
+  type ItemProgress,
   type Subject,
   type Track,
   type TrackCourse,
@@ -55,12 +57,18 @@ export async function getLearningCourses(
     ),
   ];
 
-  const [coursesRes, subjectsRes, itemsRes] = await Promise.all([
+  const [coursesRes, subjectsRes, itemsRes, progressRes, durationRes] = await Promise.all([
     supabase.from('courses').select('*').in('id', courseIds),
     supabase.from('subjects').select('id, name_en'),
     lastItemIds.length > 0
       ? supabase.from('course_items').select('id, title').in('id', lastItemIds)
       : Promise.resolve({ data: [] as Pick<CourseItem, 'id' | 'title'>[] }),
+    supabase
+      .from('item_progress')
+      .select('course_id, item_id, max_position_sec')
+      .eq('user_id', userId)
+      .in('course_id', courseIds),
+    supabase.from('course_items').select('id, course_id, duration_sec').in('course_id', courseIds),
   ]);
 
   const courseMap = new Map(
@@ -79,12 +87,39 @@ export async function getLearningCourses(
     ]),
   );
 
+  const progressByCourse = new Map<string, Pick<ItemProgress, 'item_id' | 'max_position_sec'>[]>();
+  for (const row of (progressRes.data as Pick<
+    ItemProgress,
+    'course_id' | 'item_id' | 'max_position_sec'
+  >[] | null) ?? []) {
+    const list = progressByCourse.get(row.course_id) ?? [];
+    list.push(row);
+    progressByCourse.set(row.course_id, list);
+  }
+
+  const durationByCourse = new Map<string, Pick<CourseItem, 'id' | 'duration_sec'>[]>();
+  for (const row of (durationRes.data as Pick<
+    CourseItem,
+    'id' | 'course_id' | 'duration_sec'
+  >[] | null) ?? []) {
+    const list = durationByCourse.get(row.course_id) ?? [];
+    list.push(row);
+    durationByCourse.set(row.course_id, list);
+  }
+
   const list = enrollments.flatMap((enrollment) => {
     const course = courseMap.get(enrollment.course_id);
     if (!course) return [];
 
     const completedCount = Math.min(enrollment.completed_item_ids.length, course.item_count);
-    const rawPct = course.item_count > 0 ? Math.round((completedCount / course.item_count) * 100) : 0;
+    const completedPct =
+      course.item_count > 0 ? Math.round((completedCount / course.item_count) * 100) : 0;
+    const watchedPct = watchProgressPct(
+      durationByCourse.get(course.id) ?? [],
+      progressByCourse.get(course.id) ?? [],
+      enrollment.completed_item_ids,
+    );
+    const rawPct = Math.max(completedPct, watchedPct);
 
     return [
       {
@@ -151,11 +186,21 @@ export async function getTrackEntries(
     courseQuery = courseQuery.eq('status', 'published');
   }
 
-  const [coursesRes, enrollmentsRes] = await Promise.all([
+  const [coursesRes, enrollmentsRes, progressRes, durationRes] = await Promise.all([
     courseQuery,
     userId
       ? supabase.from('enrollments').select('*').eq('user_id', userId).in('course_id', courseIds)
       : Promise.resolve({ data: [] as Enrollment[] }),
+    userId
+      ? supabase
+          .from('item_progress')
+          .select('course_id, item_id, max_position_sec')
+          .eq('user_id', userId)
+          .in('course_id', courseIds)
+      : Promise.resolve({
+          data: [] as Pick<ItemProgress, 'course_id' | 'item_id' | 'max_position_sec'>[],
+        }),
+    supabase.from('course_items').select('id, course_id, duration_sec').in('course_id', courseIds),
   ]);
 
   const courseMap = new Map(
@@ -168,19 +213,45 @@ export async function getTrackEntries(
     ]),
   );
 
+  const progressByCourse = new Map<string, Pick<ItemProgress, 'item_id' | 'max_position_sec'>[]>();
+  for (const row of (progressRes.data as Pick<
+    ItemProgress,
+    'course_id' | 'item_id' | 'max_position_sec'
+  >[] | null) ?? []) {
+    const list = progressByCourse.get(row.course_id) ?? [];
+    list.push(row);
+    progressByCourse.set(row.course_id, list);
+  }
+
+  const durationByCourse = new Map<string, Pick<CourseItem, 'id' | 'duration_sec'>[]>();
+  for (const row of (durationRes.data as Pick<
+    CourseItem,
+    'id' | 'course_id' | 'duration_sec'
+  >[] | null) ?? []) {
+    const list = durationByCourse.get(row.course_id) ?? [];
+    list.push(row);
+    durationByCourse.set(row.course_id, list);
+  }
+
   return trackCourses
     .filter((trackCourse) => courseMap.has(trackCourse.course_id))
     .map((trackCourse) => {
       const course = courseMap.get(trackCourse.course_id)!;
       const enrollment = enrollmentMap.get(trackCourse.course_id);
       const completedCount = Math.min(enrollment?.completed_item_ids.length ?? 0, course.item_count);
+      const completedPct =
+        course.item_count > 0 ? Math.round((completedCount / course.item_count) * 100) : 0;
+      const watchedPct = watchProgressPct(
+        durationByCourse.get(course.id) ?? [],
+        progressByCourse.get(course.id) ?? [],
+        enrollment?.completed_item_ids ?? [],
+      );
 
       return {
         trackCourse,
         course,
         completed: Boolean(enrollment?.completed_at),
-        progressPct:
-          course.item_count > 0 ? Math.round((completedCount / course.item_count) * 100) : 0,
+        progressPct: Math.max(completedPct, watchedPct),
       };
     })
     .sort((a, b) => {

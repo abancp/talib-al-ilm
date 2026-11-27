@@ -139,6 +139,7 @@ New files:
 ```
 supabase/migrations/0006_phase2_discovery.sql
 supabase/migrations/0007_course_thumbnail_storage.sql
+supabase/migrations/0008_item_progress.sql
 ```
 
 `0006` adds:
@@ -159,16 +160,24 @@ supabase/migrations/0007_course_thumbnail_storage.sql
 insert/update/delete policies and public read. It is required for the
 **Upload image** control in the course editor.
 
+`0008` adds `item_progress` (per-lesson last/furthest YouTube position) and
+replaces `save_position()` so each lesson resumes where the user stopped.
+Course progress bars now use the furthest watched position per lesson, while
+`completed_item_ids` still marks a course as finished.
+
 **Tell the user:**
 
 > Open the Supabase SQL Editor for `ebslogebzcimrfsobxwi`, paste
 > `supabase/migrations/0006_phase2_discovery.sql`, then
-> `supabase/migrations/0007_course_thumbnail_storage.sql`, and run them in that
+> `supabase/migrations/0007_course_thumbnail_storage.sql`, then
+> `supabase/migrations/0008_item_progress.sql`, and run them in that
 > order after `0001`–`0005`.
 
 Without `0006`, the admin tracks list will fail because it orders by
 `tracks.updated_at`, and the new taxonomy description/notes fields will not
 exist. Without `0007`, thumbnail uploads will be rejected by Storage RLS.
+Without `0008`, lesson resume positions and watch-based progress bars will not
+work.
 
 ---
 

@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/client';
 import { Link } from '@/lib/i18n/routing';
 import { YouTubePlayer, type YouTubePlayerHandle } from '@/components/YouTubePlayer';
 import { NotesPanel } from '@/components/NotesPanel';
+import { watchProgressPct } from '@/lib/progress';
 import {
   formatDuration,
   type Course,
@@ -18,6 +19,7 @@ interface LearnWorkspaceProps {
   initialItemId: string;
   initialPositionSec: number;
   initialCompletedIds: string[];
+  initialPositions: Record<string, { last: number; max: number }>;
   userId: string;
 }
 
@@ -27,26 +29,45 @@ export function LearnWorkspace({
   initialItemId,
   initialPositionSec,
   initialCompletedIds,
+  initialPositions,
   userId,
 }: LearnWorkspaceProps) {
   const playerRef = useRef<YouTubePlayerHandle>(null);
   const [activeItemId, setActiveItemId] = useState(initialItemId);
   const [startSec, setStartSec] = useState(initialPositionSec);
   const [completedIds, setCompletedIds] = useState<string[]>(initialCompletedIds);
+  const [positions, setPositions] = useState(initialPositions);
 
   const activeItem = items.find((i) => i.id === activeItemId) ?? items[0];
   const completedSet = new Set(completedIds);
-  const progressPct =
-    course.item_count > 0 ? Math.round((completedSet.size / course.item_count) * 100) : 0;
+  const progressPct = watchProgressPct(
+    items,
+    Object.entries(positions).map(([item_id, value]) => ({
+      item_id,
+      max_position_sec: value.max,
+    })),
+    completedIds,
+  );
 
   const savePosition = useCallback(
     async (seconds: number) => {
       if (!activeItem) return;
+      const position = Math.max(0, Math.floor(seconds));
+      setPositions((previous) => {
+        const current = previous[activeItem.id] ?? { last: 0, max: 0 };
+        return {
+          ...previous,
+          [activeItem.id]: {
+            last: position,
+            max: Math.max(current.max, position),
+          },
+        };
+      });
       const supabase = createClient();
       await supabase.rpc('save_position', {
         p_course: course.id,
         p_item: activeItem.id,
-        p_position: Math.max(0, Math.floor(seconds)),
+        p_position: position,
       });
     },
     [course.id, activeItem],
@@ -76,8 +97,9 @@ export function LearnWorkspace({
     if (current > 0) {
       void savePosition(current);
     }
+    const saved = positions[item.id]?.last ?? 0;
     setActiveItemId(item.id);
-    setStartSec(0);
+    setStartSec(saved >= item.duration_sec ? 0 : saved);
   }
 
   if (!activeItem) {
@@ -158,6 +180,12 @@ export function LearnWorkspace({
               {items.map((item) => {
                 const active = item.id === activeItem.id;
                 const done = completedSet.has(item.id);
+                const watchedSec = positions[item.id]?.max ?? 0;
+                const watchedPct = done
+                  ? 100
+                  : item.duration_sec > 0
+                    ? Math.min(100, Math.round((watchedSec / item.duration_sec) * 100))
+                    : 0;
                 return (
                   <button
                     key={item.id}
@@ -182,6 +210,7 @@ export function LearnWorkspace({
                       </span>
                     </div>
                     <span className="shrink-0 text-xs text-ink-muted">
+                      {watchedPct > 0 ? `${watchedPct}% · ` : ''}
                       {formatDuration(item.duration_sec)}
                     </span>
                   </button>

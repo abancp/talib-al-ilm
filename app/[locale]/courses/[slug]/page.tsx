@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 import { CourseThumbnail } from '@/components/CourseThumbnail';
 import { createClient } from '@/lib/supabase/server';
 import { getCurrentUser } from '@/lib/auth';
+import { watchProgressPct } from '@/lib/progress';
 import { Link } from '@/lib/i18n/routing';
 import {
   FORMAT_LABELS,
@@ -71,19 +72,30 @@ export default async function CourseDetailPage({
         : [];
 
   let enrollment: Enrollment | null = null;
+  let watchPositions: { item_id: string; max_position_sec: number }[] = [];
   if (currentUser) {
-    const { data: enrData } = await supabase
-      .from('enrollments')
-      .select('*')
-      .eq('user_id', currentUser.userId)
-      .eq('course_id', course.id)
-      .maybeSingle();
-    enrollment = enrData as Enrollment | null;
+    const [enrRes, progressRes] = await Promise.all([
+      supabase
+        .from('enrollments')
+        .select('*')
+        .eq('user_id', currentUser.userId)
+        .eq('course_id', course.id)
+        .maybeSingle(),
+      supabase
+        .from('item_progress')
+        .select('item_id, max_position_sec')
+        .eq('user_id', currentUser.userId)
+        .eq('course_id', course.id),
+    ]);
+    enrollment = enrRes.data as Enrollment | null;
+    watchPositions = (progressRes.data as { item_id: string; max_position_sec: number }[] | null) ?? [];
   }
 
   const completedSet = new Set(enrollment?.completed_item_ids ?? []);
-  const progressPct =
-    course.item_count > 0 ? Math.round((completedSet.size / course.item_count) * 100) : 0;
+  const progressPct = Math.max(
+    course.item_count > 0 ? Math.round((completedSet.size / course.item_count) * 100) : 0,
+    watchProgressPct(items, watchPositions, enrollment?.completed_item_ids ?? []),
+  );
 
   const titleFontClass =
     course.language === 'ar'
