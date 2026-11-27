@@ -46,7 +46,9 @@ select tgname from pg_trigger
 where not tgisinternal and tgrelid in (
   'public.notes'::regclass, 'public.enrollments'::regclass
 )
-and tgname in ('notes_activity_points', 'enrollments_completion_activity');
+and tgname in (
+    'notes_activity_points', 'enrollments_completion_stamp', 'enrollments_completion_activity'
+  );
 
 -- Grants
 select has_function_privilege('authenticated', 'public.record_watch(uuid, int)', 'execute');
@@ -59,7 +61,7 @@ Expected:
 - all five profile columns and both enrollment columns exist;
 - `daily_activity`, `user_badges`, `completed_lessons` have `rowsecurity = true`;
 - `points` is generated with the exact capped formula;
-- all six functions and both triggers exist;
+- all six listed functions and three triggers exist;
 - `get_public_profile` is executable by `anon`; writer RPCs by `authenticated`.
 
 ## 2. RLS & security negative checks
@@ -160,10 +162,14 @@ Expected:
 ## 10. Merge readiness
 
 - ✅ Branch `feat/phase-4-retention-offline` created from `main`.
-- ✅ Spec written and user decisions recorded.
+- ✅ Spec written and user decisions recorded, including the later earned-rest-day update.
+- ✅ `0012` written, re-runnable, and parsed successfully as 66 PostgreSQL statements.
 - ⬜ Migration `0012` applied by user after `0009`–`0011`.
-- ⬜ Sections 2–8 completed manually.
-- ⬜ `npm test`, `npx tsc --noEmit`, `npm run lint`, `npm run build` pass.
-- ⬜ CSS logical-property audit passes.
-- ⬜ Commit created on the branch.
+- ⬜ Sections 2–6 completed manually in Supabase/the browser.
+- ✅ `npm test` — 10/10 unit tests pass.
+- ✅ `npx tsc --noEmit` passes.
+- ✅ `npm run lint` passes.
+- ✅ `npm run build` passes.
+- ✅ CSS logical-property audit passes for new Phase 4 code.
+- ✅ Implementation commits created on the branch.
 - ⬜ User approves merge to `main`.
