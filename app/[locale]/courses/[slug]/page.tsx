@@ -93,113 +93,126 @@ export default async function CourseDetailPage({
         : 'font-en-display';
 
   return (
-    <div className="space-y-10">
-      <div className="space-y-5 rounded-[var(--radius)] border border-line bg-surface p-6 sm:p-8">
-        <CourseThumbnail
-          src={course.cover_url}
-          videoId={items[0]?.youtube_video_id}
-          title={course.title}
-        />
+    <div className="space-y-8">
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="min-w-0 space-y-5 rounded-[var(--radius)] border border-line bg-surface p-6 sm:p-8">
+          <CourseThumbnail
+            src={course.cover_url}
+            videoId={items[0]?.youtube_video_id}
+            title={course.title}
+            className="max-w-3xl"
+          />
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <span className="meta-label text-gold">
-            {subject?.name_en ?? 'Subject'} · {LEVEL_LABELS[course.level]} ·{' '}
-            {FORMAT_LABELS[course.format]}
-          </span>
-          <span className="rounded-full border border-line px-2.5 py-0.5 text-xs text-ink-muted">
-            {LANGUAGE_LABELS[course.language]}
-          </span>
-        </div>
-
-        <h1
-          dir="auto"
-          lang={course.language}
-          className={`${titleFontClass} text-3xl font-semibold text-ink sm:text-4xl`}
-        >
-          {course.title}
-        </h1>
-
-        {course.description && (
-          <p dir="auto" lang={course.language} className="max-w-3xl text-base text-ink-muted">
-            {course.description}
-          </p>
-        )}
-
-        <div className="flex flex-wrap gap-x-6 gap-y-2 border-t border-line pt-4 text-sm text-ink-muted">
-          {attributions.map((attr, idx) => (
-            <span key={`${attr.role}-${idx}`} dir="auto">
-              {SCHOLAR_ROLE_LABELS[attr.role]}:{' '}
-              <strong className="font-medium text-ink">{attr.name}</strong>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="meta-label text-gold">
+              {subject?.name_en ?? 'Subject'} · {LEVEL_LABELS[course.level]} ·{' '}
+              {FORMAT_LABELS[course.format]}
             </span>
-          ))}
-          {book && (
-            <span dir="auto">
-              Kitab: <strong className="font-medium text-ink">{book.title_en}</strong>
-              {book.author ? ` (${book.author})` : ''}
+            <span className="rounded-full border border-line px-2.5 py-0.5 text-xs text-ink-muted">
+              {LANGUAGE_LABELS[course.language]}
             </span>
-          )}
-          <span>{course.item_count} lessons</span>
-          <span>{formatDuration(course.total_duration_sec)} total</span>
-          {!course.youtube_playlist_id.startsWith('custom-') && (
-            <a
-              href={`https://www.youtube.com/playlist?list=${course.youtube_playlist_id}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-green hover:underline"
-            >
-              Original YouTube playlist ↗
-            </a>
-          )}
-        </div>
+          </div>
 
-        <div className="flex flex-wrap items-center gap-4 pt-2">
-          <Link
-            href={`/learn/${course.slug}`}
-            className="rounded-lg bg-green px-5 py-2.5 text-sm font-medium text-surface transition-opacity hover:opacity-90"
+          <h1
+            dir="auto"
+            lang={course.language}
+            className={`${titleFontClass} text-3xl font-semibold text-ink sm:text-4xl`}
           >
-            {enrollment ? `Continue Learning (${progressPct}%)` : 'Start Learning'}
-          </Link>
-          {enrollment && (
-            <span className="text-xs text-ink-muted">
-              {completedSet.size} of {course.item_count} lessons completed
-            </span>
-          )}
-        </div>
-      </div>
+            {course.title}
+          </h1>
 
-      <section className="space-y-4">
-        <h2 className="font-en-display text-2xl font-semibold text-ink">Lessons</h2>
-        <div className="divide-y divide-line rounded-[var(--radius)] border border-line bg-surface">
-          {items.map((item) => {
-            const done = completedSet.has(item.id);
-            return (
-              <Link
-                key={item.id}
-                href={`/learn/${course.slug}?item=${item.id}`}
-                className="flex items-center justify-between gap-4 px-5 py-3.5 text-sm transition-colors hover:bg-bg"
+          {course.description && (
+            <p dir="auto" lang={course.language} className="max-w-3xl text-base text-ink-muted">
+              {course.description}
+            </p>
+          )}
+
+          <div className="flex flex-wrap gap-x-6 gap-y-2 border-t border-line pt-4 text-sm text-ink-muted">
+            {attributions.map((attr, idx) => (
+              <span key={`${attr.role}-${idx}`} dir="auto">
+                {SCHOLAR_ROLE_LABELS[attr.role]}:{' '}
+                <strong className="font-medium text-ink">{attr.name}</strong>
+              </span>
+            ))}
+            {book && (
+              <span dir="auto">
+                Kitab: <strong className="font-medium text-ink">{book.title_en}</strong>
+                {book.author ? ` (${book.author})` : ''}
+              </span>
+            )}
+            <span>{course.item_count} lessons</span>
+            <span>{formatDuration(course.total_duration_sec)} total</span>
+            {!course.youtube_playlist_id.startsWith('custom-') && (
+              <a
+                href={`https://www.youtube.com/playlist?list=${course.youtube_playlist_id}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-green hover:underline"
               >
-                <div className="flex items-center gap-3">
-                  <span
-                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs ${
-                      done
-                        ? 'bg-green text-surface'
-                        : 'border border-line text-ink-muted'
-                    }`}
-                  >
-                    {done ? '✓' : item.position}
-                  </span>
-                  <span dir="auto" lang={course.language} className="text-ink">
-                    {item.title}
-                  </span>
-                </div>
-                <span className="shrink-0 text-xs text-ink-muted">
-                  {formatDuration(item.duration_sec)}
-                </span>
-              </Link>
-            );
-          })}
+                Original YouTube playlist ↗
+              </a>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-4 pt-2">
+            <Link
+              href={`/learn/${course.slug}`}
+              className="rounded-lg bg-green px-5 py-2.5 text-sm font-medium text-surface transition-opacity hover:opacity-90"
+            >
+              {enrollment ? `Continue Learning (${progressPct}%)` : 'Start Learning'}
+            </Link>
+            {enrollment && (
+              <span className="text-xs text-ink-muted">
+                {completedSet.size} of {course.item_count} lessons completed
+              </span>
+            )}
+          </div>
         </div>
-      </section>
+
+        <aside className="min-w-0 space-y-3 lg:sticky lg:top-6 lg:self-start">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-en-display text-xl font-semibold text-ink">Lessons</h2>
+            <span className="text-xs text-ink-muted">{items.length} total</span>
+          </div>
+
+          <div className="divide-y divide-line rounded-[var(--radius)] border border-line bg-surface lg:max-h-[calc(100dvh-8rem)] lg:overflow-y-auto">
+            {items.map((item) => {
+              const done = completedSet.has(item.id);
+              return (
+                <Link
+                  key={item.id}
+                  href={`/learn/${course.slug}?item=${item.id}`}
+                  className="flex items-center justify-between gap-3 px-4 py-3 text-sm transition-colors hover:bg-bg"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span
+                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs ${
+                        done
+                          ? 'bg-green text-surface'
+                          : 'border border-line text-ink-muted'
+                      }`}
+                    >
+                      {done ? '✓' : item.position}
+                    </span>
+                    <span dir="auto" lang={course.language} className="min-w-0 truncate text-ink">
+                      {item.title}
+                    </span>
+                  </div>
+                  <span className="shrink-0 text-xs text-ink-muted">
+                    {formatDuration(item.duration_sec)}
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+
+          {enrollment && (
+            <p className="text-xs text-ink-muted">
+              {completedSet.size} of {course.item_count} lessons completed
+            </p>
+          )}
+        </aside>
+      </div>
 
       <p className="text-xs text-ink-muted">
         Note: Talab al-Ilm provides educational organization only and does not issue religious

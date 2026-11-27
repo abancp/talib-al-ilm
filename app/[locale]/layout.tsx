@@ -63,7 +63,7 @@ export default async function LocaleLayout({
       <body className="bg-bg text-ink antialiased">
         <QueryProvider>
           <NextIntlClientProvider messages={messages}>
-            <div className="mx-auto flex min-h-dvh max-w-5xl flex-col px-4 sm:px-6">
+            <div className="mx-auto flex min-h-dvh max-w-7xl flex-col px-4 sm:px-6">
               <header className="flex flex-wrap items-center justify-between gap-4 border-b border-line py-5">
                 <div className="flex items-center gap-6">
                   <Link href="/" className="text-xl font-semibold tracking-normal text-green">
