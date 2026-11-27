@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { Link } from '@/lib/i18n/routing';
 import { YouTubePlayer, type YouTubePlayerHandle } from '@/components/YouTubePlayer';
@@ -51,6 +51,8 @@ export function LearnWorkspace({
 }: LearnWorkspaceProps) {
   const playerRef = useRef<YouTubePlayerHandle>(null);
   const lastPersistedRef = useRef({ itemId: '', at: 0, position: -1 });
+  const watchBufferRef = useRef(0);
+  const lastWatchFlushRef = useRef(nowMs());
   const [activeItemId, setActiveItemId] = useState(initialItemId);
   const [startSec, setStartSec] = useState(initialPositionSec);
   const [completedIds, setCompletedIds] = useState<string[]>(initialCompletedIds);
@@ -71,6 +73,50 @@ export function LearnWorkspace({
     })),
     completedIds,
   );
+
+  const flushWatchBuffer = useCallback(async () => {
+    let remaining = Math.floor(watchBufferRef.current);
+    watchBufferRef.current -= remaining;
+    lastWatchFlushRef.current = nowMs();
+    if (remaining <= 0) return;
+
+    const supabase = createClient();
+    while (remaining > 0) {
+      const chunk = Math.min(60, remaining);
+      const { error } = await supabase.rpc('record_watch', {
+        p_course: course.id,
+        p_seconds: chunk,
+      });
+      if (error) {
+        console.error('record_watch failed', error.message);
+        watchBufferRef.current += remaining;
+        return;
+      }
+      remaining -= chunk;
+    }
+  }, [course.id]);
+
+  const handleWatchedSeconds = useCallback(
+    (seconds: number) => {
+      if (!Number.isFinite(seconds) || seconds <= 0) return;
+      watchBufferRef.current += Math.min(seconds, 5);
+      if (nowMs() - lastWatchFlushRef.current >= 30_000) {
+        void flushWatchBuffer();
+      }
+    },
+    [flushWatchBuffer],
+  );
+
+  useEffect(() => {
+    function onVisibilityChange() {
+      if (document.hidden) void flushWatchBuffer();
+    }
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      void flushWatchBuffer();
+    };
+  }, [flushWatchBuffer]);
 
   async function savePosition(
     seconds: number,
@@ -166,6 +212,7 @@ export function LearnWorkspace({
   );
 
   function selectLesson(item: CourseItem) {
+    void flushWatchBuffer();
     const current = playerRef.current?.getCurrentTime() ?? 0;
     if (current > 0) {
       void savePosition(current, { force: true });
@@ -232,6 +279,10 @@ export function LearnWorkspace({
             onDurationReady={handleDurationReady}
             onAutoComplete={() => {
               void setItemProgress(activeItem.id, true);
+            }}
+            onWatchedSeconds={handleWatchedSeconds}
+            onPlaybackStopped={() => {
+              void flushWatchBuffer();
             }}
           />
 
