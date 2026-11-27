@@ -47,3 +47,11 @@ export async function requireCurator(locale = 'en') {
   }
   return current;
 }
+
+export async function requireAdmin(locale = 'en') {
+  const current = await requireUser(locale);
+  if (current.profile?.role !== 'admin') {
+    redirect(`/${locale}`);
+  }
+  return current;
+}

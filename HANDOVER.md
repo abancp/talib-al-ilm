@@ -3,10 +3,11 @@
 > Generated: 2026-11-27 · For the incoming agent taking over development.
 > Read this file top-to-bottom before touching anything.
 >
-> **Phase 2 is implemented.** See [HANDOVER-PHASE-2.md](./HANDOVER-PHASE-2.md)
-> for the current branch state, migrations `0006`–`0008`, quality-gate results,
-> and the next-agent checklist. Phase 2 completion review:
-> [specs/2026-11-27-phase-2-structure/completion.md](./specs/2026-11-27-phase-2-structure/completion.md).
+> **Phase 2 is merged into `main`.** See [HANDOVER-PHASE-2.md](./HANDOVER-PHASE-2.md)
+> for its branch history and completion review.
+> **Phase 3 is implemented on `feat/phase-3-community-curation`.** See
+> [HANDOVER-PHASE-3.md](./HANDOVER-PHASE-3.md) and
+> [specs/2026-11-27-phase-3-community-curation/validation.md](./specs/2026-11-27-phase-3-community-curation/validation.md).
 
 ---
 
@@ -75,7 +76,7 @@ Earlier log:
 
 ## 4. Supabase Database — Full Schema
 
-All migrations live in `supabase/migrations/`. They must be **run manually in Supabase SQL Editor** (no Supabase CLI). The user reported `0001`–`0004` already applied; `0005`–`0008` still need confirmation/execution.
+All migrations live in `supabase/migrations/`. They must be **run manually in Supabase SQL Editor** (no Supabase CLI). The user has confirmed `0001`–`0008` are applied. `0009` hit a view-option error on its first run and must be re-run in full, then `0010` and `0011` must be applied.
 
 ### Migrations
 | File | Status |
@@ -85,11 +86,14 @@ All migrations live in `supabase/migrations/`. They must be **run manually in Su
 | `0003_rls_policies.sql` | May or may not be applied |
 | `0004_seed_taxonomy.sql` | May or may not be applied |
 | `0005_course_scholars.sql` | **Phase 1 — user must confirm** |
-| `0006_phase2_discovery.sql` | **New in Phase 2 — not yet applied** |
-| `0007_course_thumbnail_storage.sql` | **New in Phase 2 — not yet applied** |
-| `0008_item_progress.sql` | **New in Phase 2 — not yet applied** |
+| `0006_phase2_discovery.sql` | Applied by user |
+| `0007_course_thumbnail_storage.sql` | Applied by user |
+| `0008_item_progress.sql` | Applied by user |
+| `0009_phase3_community.sql` | **New in Phase 3 — re-run required after view-option fix** |
+| `0010_full_note_collections.sql` | **New in Phase 3 — not yet applied** |
+| `0011_admin_role_lookup.sql` | **New in Phase 3 — not yet applied** |
 
-**Tell the user:** "Please open the Supabase SQL Editor for `ebslogebzcimrfsobxwi` and run migrations `0006`–`0008` in order after `0001`–`0005` (or all of `0001`–`0008` if the base migrations are missing)."
+**Tell the user:** "Open the Supabase SQL Editor for `ebslogebzcimrfsobxwi` and run `0009_phase3_community.sql`, then `0010_full_note_collections.sql`, then `0011_admin_role_lookup.sql`, in that order. All three are re-runnable."
 
 ### Enums
 ```sql
@@ -289,8 +293,8 @@ All three must exit 0.
 |---|---|---|
 | 0 — Foundations | `feat/phase-0-foundations` | ✅ Complete & merged |
 | 1 — MVP | `feat/phase-1-mvp` | ✅ Complete & merged |
-| 2 — Structure & Discovery | `feat/phase-2-structure` | ✅ **Code complete** — migration + manual E2E pending |
-| 3 — Community & Curation | — | Not started |
+| 2 — Structure & Discovery | `feat/phase-2-structure` | ✅ Merged into `main` |
+| 3 — Community & Curation | `feat/phase-3-community-curation` | ✅ **Code complete** — migration + manual E2E pending |
 | 4 — Retention & Offline | — | Not started |
 | 5 — Future Extensions | — | Not started |
 
@@ -309,7 +313,7 @@ Phase 2 delivered:
 - Curator taxonomy manager with guarded deletes
 - Follow-ups: thumbnails, player/course polish, per-lesson watch progress, kitab author auto-attribution, keyless playlist parser, themed scrollbars
 
-Automated gates pass. Remaining: user applies `0006`–`0008` and completes the manual checklist in [validation.md](./specs/2026-11-27-phase-2-structure/validation.md), then merge to `main`.
+Automated gates pass. Phase 2 was merged after the user applied `0006`–`0008`. Remaining for Phase 3: apply `0009`, complete its manual checklist, then merge `feat/phase-3-community-curation` into `main`.
 
 ---
 

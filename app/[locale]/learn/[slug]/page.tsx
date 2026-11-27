@@ -26,7 +26,7 @@ export default async function LearnCoursePage({
   const course = courseData as Course | null;
   if (!course) notFound();
 
-  const [itemsRes, enrollmentRes, progressRes] = await Promise.all([
+  const [itemsRes, enrollmentRes, progressRes, bookmarksRes] = await Promise.all([
     supabase.from('course_items').select('*').eq('course_id', course.id).order('position'),
     supabase
       .from('enrollments')
@@ -39,9 +39,16 @@ export default async function LearnCoursePage({
       .select('item_id, last_position_sec, max_position_sec')
       .eq('user_id', currentUser.userId)
       .eq('course_id', course.id),
+    supabase
+      .from('bookmarks')
+      .select('target_type, target_id')
+      .eq('user_id', currentUser.userId)
+      .eq('target_type', 'item'),
   ]);
 
   const items = (itemsRes.data as CourseItem[] | null) ?? [];
+  const savedItemIds =
+    ((bookmarksRes.data as { target_id: string }[] | null) ?? []).map((row) => row.target_id) ?? [];
   let enrollment = enrollmentRes.data as Enrollment | null;
 
   if (!enrollment && items.length > 0) {
@@ -94,6 +101,7 @@ export default async function LearnCoursePage({
       initialPositionSec={initialPositionSec}
       initialCompletedIds={enrollment?.completed_item_ids ?? []}
       initialPositions={initialPositions}
+      savedItemIds={savedItemIds}
       userId={currentUser.userId}
     />
   );

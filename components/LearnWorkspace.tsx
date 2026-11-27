@@ -5,6 +5,8 @@ import { createClient } from '@/lib/supabase/client';
 import { Link } from '@/lib/i18n/routing';
 import { YouTubePlayer, type YouTubePlayerHandle } from '@/components/YouTubePlayer';
 import { NotesPanel } from '@/components/NotesPanel';
+import { FullNotesPanel } from '@/components/FullNotesPanel';
+import { BookmarkButton } from '@/components/BookmarkButton';
 import { watchProgressPct } from '@/lib/progress';
 import {
   formatDuration,
@@ -20,6 +22,7 @@ interface LearnWorkspaceProps {
   initialPositionSec: number;
   initialCompletedIds: string[];
   initialPositions: Record<string, { last: number; max: number }>;
+  savedItemIds: string[];
   userId: string;
 }
 
@@ -43,6 +46,7 @@ export function LearnWorkspace({
   initialPositionSec,
   initialCompletedIds,
   initialPositions,
+  savedItemIds,
   userId,
 }: LearnWorkspaceProps) {
   const playerRef = useRef<YouTubePlayerHandle>(null);
@@ -193,11 +197,20 @@ export function LearnWorkspace({
             {course.title}
           </h1>
         </div>
-        <div className="flex items-center gap-3 text-xs text-ink-muted">
+        <div className="flex flex-wrap items-center gap-3 text-xs text-ink-muted">
           <span>
             Progress: <strong className="text-ink">{progressPct}%</strong> ({completedSet.size}/
             {course.item_count})
           </span>
+          <Link
+            href={`/report?course=${course.slug}&item=${activeItem.id}`}
+            className="text-ink-muted hover:text-ink"
+          >
+            Report issue
+          </Link>
+          <Link href="/suggest" className="text-ink-muted hover:text-ink">
+            Suggest a course
+          </Link>
         </div>
       </div>
 
@@ -258,33 +271,43 @@ export function LearnWorkspace({
                     ? Math.min(100, Math.round((watchedSec / item.duration_sec) * 100))
                     : 0;
                 return (
-                  <button
+                  <div
                     key={item.id}
-                    type="button"
-                    onClick={() => selectLesson(item)}
-                    className={`flex w-full items-center justify-between gap-3 px-4 py-3 text-start text-sm transition-colors ${
+                    className={`flex items-center gap-2 px-4 py-3 text-sm transition-colors ${
                       active ? 'bg-bg font-medium' : 'hover:bg-bg/60'
                     }`}
                   >
-                    <div className="flex items-center gap-3">
-                      <span
-                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs ${
-                          done
-                            ? 'bg-green text-surface'
-                            : 'border border-line text-ink-muted'
-                        }`}
-                      >
-                        {done ? '✓' : item.position}
+                    <button
+                      type="button"
+                      onClick={() => selectLesson(item)}
+                      className="flex min-w-0 flex-1 items-center justify-between gap-3 text-start"
+                    >
+                      <div className="flex items-center gap-3">
+                        <span
+                          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs ${
+                            done
+                              ? 'bg-green text-surface'
+                              : 'border border-line text-ink-muted'
+                          }`}
+                        >
+                          {done ? '✓' : item.position}
+                        </span>
+                        <span dir="auto" lang={course.language} className="text-ink">
+                          {item.title}
+                        </span>
+                      </div>
+                      <span className="shrink-0 text-xs text-ink-muted">
+                        {watchedPct > 0 ? `${watchedPct}% · ` : ''}
+                        {formatDuration(item.duration_sec)}
                       </span>
-                      <span dir="auto" lang={course.language} className="text-ink">
-                        {item.title}
-                      </span>
-                    </div>
-                    <span className="shrink-0 text-xs text-ink-muted">
-                      {watchedPct > 0 ? `${watchedPct}% · ` : ''}
-                      {formatDuration(item.duration_sec)}
-                    </span>
-                  </button>
+                    </button>
+                    <BookmarkButton
+                      targetType="item"
+                      targetId={item.id}
+                      initialSaved={savedItemIds.includes(item.id)}
+                      compact
+                    />
+                  </div>
                 );
               })}
             </div>
@@ -299,6 +322,9 @@ export function LearnWorkspace({
             getCurrentTime={() => playerRef.current?.getCurrentTime() ?? 0}
             onSeek={(sec) => playerRef.current?.seekTo(sec)}
           />
+          <div className="mt-6">
+            <FullNotesPanel courseId={course.id} courseSlug={course.slug} userId={userId} />
+          </div>
         </div>
       </div>
     </div>
