@@ -8,10 +8,9 @@ import { ArrowIcon, BookIcon } from '@/components/Icons';
 import { CourseTargetDate } from '@/components/CourseTargetDate';
 import { EmptyState } from '@/components/EmptyState';
 import { ProgressBar } from '@/components/ProgressBar';
-import { cardGlow, cardSurface, secondaryButton } from '@/lib/ui';
+import { cardGlow, cardSurface } from '@/lib/ui';
 import { paceMessage } from '@/lib/activity';
 import type { LearningCourse } from '@/lib/learning';
-import { LEVEL_LABELS, formatDuration } from '@/lib/types/database';
 
 interface ProfileCourseSwitcherProps {
   active: LearningCourse[];
@@ -44,6 +43,7 @@ function CourseRow({
   completed: boolean;
 }) {
   const remaining = Math.max(0, entry.course.item_count - entry.completedCount);
+  const pace = paceMessage(remaining, entry.enrollment.target_date, today);
 
   return (
     <article className={`${cardSurface} ${cardGlow} overflow-hidden`}>
@@ -67,67 +67,41 @@ function CourseRow({
           </span>
         </div>
 
-        <div className="flex min-w-0 flex-1 flex-col gap-2 p-3 sm:p-4">
-          <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
-            <div className="min-w-0 space-y-0.5">
-              <p className="meta-label text-gold">
-                {entry.subjectName ?? 'Course'} · {LEVEL_LABELS[entry.course.level]}
-              </p>
-              <h3
-                dir="auto"
-                lang={entry.course.language}
-                className={`${titleClass(entry.course.language)} truncate text-base font-semibold text-ink`}
-              >
-                {entry.course.title}
-              </h3>
-            </div>
+        <div className="flex flex-1 flex-col gap-2 p-3 sm:p-4">
+          <h3
+            dir="auto"
+            lang={entry.course.language}
+            className={`${titleClass(entry.course.language)} truncate text-base font-semibold text-ink`}
+          >
+            {entry.course.title}
+          </h3>
+
+          <ProgressBar value={entry.progressPct} label={`${entry.course.title} progress`} />
+
+          <p className="text-xs text-ink-muted">
+            {entry.completedCount}/{entry.course.item_count} lessons
+          </p>
+
+          <div className="mt-auto flex items-center justify-between gap-2 border-t border-line pt-2">
             {completed ? (
-              <span className="rounded-full bg-green/15 px-2.5 py-1 text-xs font-medium text-green">
-                Completed
-              </span>
+              <span />
             ) : (
-              <Link
-                href={lessonHref(entry)}
-                className={`${secondaryButton} px-3 py-1 text-xs text-green`}
-              >
-                Continue
-                <ArrowIcon className="h-3.5 w-3.5" />
-              </Link>
+              <div className="min-w-0 flex-1">
+                <CourseTargetDate
+                  courseId={entry.course.id}
+                  initialDate={entry.enrollment.target_date}
+                  pace={pace}
+                />
+              </div>
             )}
+            <Link
+              href={lessonHref(entry)}
+              aria-label={`Open ${entry.course.title}`}
+              className="shrink-0 text-green hover:text-gold"
+            >
+              <ArrowIcon className="h-4 w-4" />
+            </Link>
           </div>
-
-          <div className="space-y-1">
-            <div className="flex items-center justify-between gap-2 text-xs text-ink-muted">
-              <span>Course progress</span>
-              <span className="font-semibold text-green">{entry.progressPct}%</span>
-            </div>
-            <ProgressBar value={entry.progressPct} label={`${entry.course.title} progress`} />
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
-            <span>
-              {entry.completedCount} of {entry.course.item_count} lessons
-            </span>
-            <span>{formatDuration(entry.course.total_duration_sec)}</span>
-          </div>
-
-          {completed ? (
-            <p className="text-xs text-ink-muted">
-              {entry.enrollment.completed_at
-                ? `Finished ${entry.enrollment.completed_at.slice(0, 10)}`
-                : 'Finished'}
-            </p>
-          ) : (
-            <div className="space-y-1 border-t border-line pt-2">
-              <p className="text-xs text-ink-muted">
-                {paceMessage(remaining, entry.enrollment.target_date, today)}
-              </p>
-              <CourseTargetDate
-                courseId={entry.course.id}
-                initialDate={entry.enrollment.target_date}
-              />
-            </div>
-          )}
         </div>
       </div>
     </article>
