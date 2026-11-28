@@ -1,20 +1,6 @@
-import {
-  BADGES,
-  BADGE_ORDER,
-  type BadgeCategory,
-  type BadgeKey,
-} from '@/lib/badges';
-import {
-  BookIcon,
-  CheckIcon,
-  ClockIcon,
-  FlameIcon,
-  LockIcon,
-  NoteIcon,
-  SparkIcon,
-  TrophyIcon,
-  UserIcon,
-} from '@/components/Icons';
+import { BADGES, BADGE_ORDER, type BadgeKey } from '@/lib/badges';
+import { BadgeIcon } from '@/components/BadgeIcon';
+import { CheckIcon, LockIcon, SparkIcon } from '@/components/Icons';
 import { cardGlow, cardSurface } from '@/lib/ui';
 import { EmptyState } from '@/components/EmptyState';
 import type { UserBadge } from '@/lib/types/database';
@@ -29,26 +15,6 @@ const dateFormatter = new Intl.DateTimeFormat('en', {
   month: 'short',
   year: 'numeric',
 });
-
-function CategoryIcon({ category }: { category: BadgeCategory }) {
-  const className = 'h-5 w-5';
-  switch (category) {
-    case 'lesson':
-      return <BookIcon className={className} />;
-    case 'note':
-      return <NoteIcon className={className} />;
-    case 'streak':
-      return <FlameIcon className={className} />;
-    case 'time':
-      return <ClockIcon className={className} />;
-    case 'course':
-      return <TrophyIcon className={className} />;
-    case 'track':
-      return <SparkIcon className={className} />;
-    case 'return':
-      return <UserIcon className={className} />;
-  }
-}
 
 export function BadgeShelf({ badges, showLocked = true }: BadgeShelfProps) {
   const earnedRows = badges
@@ -86,7 +52,7 @@ export function BadgeShelf({ badges, showLocked = true }: BadgeShelfProps) {
                     <CheckIcon className="h-3.5 w-3.5" />
                   </span>
                   <span className="grid h-11 w-11 place-items-center rounded-2xl border border-gold/30 bg-gold/15 text-gold">
-                    <CategoryIcon category={badge.category} />
+                    <BadgeIcon category={badge.category} />
                   </span>
                   <p className="mt-4 font-en-display text-lg font-semibold text-ink">{badge.label}</p>
                   <p className="mt-1 text-sm text-ink-muted">{badge.description}</p>
@@ -116,7 +82,7 @@ export function BadgeShelf({ badges, showLocked = true }: BadgeShelfProps) {
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="grid h-9 w-9 place-items-center rounded-xl bg-surface text-ink-muted">
-                      <CategoryIcon category={badge.category} />
+                      <BadgeIcon category={badge.category} />
                     </span>
                     <LockIcon className="h-4 w-4 text-ink-muted" />
                   </div>

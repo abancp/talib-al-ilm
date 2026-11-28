@@ -3,9 +3,9 @@ import { createClient } from '@/lib/supabase/server';
 import { getLearningCourses } from '@/lib/learning';
 import { getActivitySummary } from '@/lib/activity-data';
 import { ActivityHeatmap } from '@/components/ActivityHeatmap';
-import { BadgeShelf } from '@/components/BadgeShelf';
-import { LearningCourseCard } from '@/components/LearningCourseCard';
-import { ProgressRing } from '@/components/ProgressRing';
+import { BadgeStrip } from '@/components/BadgeStrip';
+import { CompletedCourses, InProgressCourses } from '@/components/ProfileCourses';
+import { WeeklyGoalEditor } from '@/components/WeeklyGoalEditor';
 import { EmptyState } from '@/components/EmptyState';
 import { ArrowIcon } from '@/components/Icons';
 import { SignOutButton } from '@/components/SignOutButton';
@@ -68,7 +68,7 @@ export default async function ProfilePage({
   ];
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-8 sm:space-y-10">
       <section className="space-y-4">
         <p className="meta-label text-gold">Own profile</p>
         <div className="flex flex-wrap items-center justify-between gap-4">
@@ -108,6 +108,8 @@ export default async function ProfilePage({
           </div>
         </div>
 
+        <BadgeStrip badges={summary.badges} />
+
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {stats.map((stat) => (
             <div key={stat.label} className={`${cardSurface} ${cardGlow} p-4`}>
@@ -126,48 +128,17 @@ export default async function ProfilePage({
         weekStart={profile.week_start ?? 0}
       />
 
-      <section className={`${cardSurface} ${cardGlow} space-y-4 p-5 sm:p-6`}>
-        <h2 className="font-en-display text-xl font-semibold text-ink">Weekly goal</h2>
-        <div className="flex flex-wrap items-center gap-4">
-          <ProgressRing value={summary.weekly.pct} label="Weekly goal progress" size={84} />
-          <p className="text-sm text-ink-muted">
-            {summary.weekly.target
-              ? `${summary.weekly.current} of ${summary.weekly.target} ${profile.weekly_goal_type ?? 'lessons'} this week`
-              : 'Set a weekly goal in profile settings to see your ring.'}
-          </p>
-        </div>
-      </section>
+      <WeeklyGoalEditor
+        profileId={currentUser.userId}
+        goalType={profile.weekly_goal_type}
+        goalTarget={profile.weekly_goal_target}
+        current={summary.weekly.current}
+        pct={summary.weekly.pct}
+      />
 
-      <section className="space-y-4">
-        <h2 className="font-en-display text-2xl font-semibold text-ink">In Progress</h2>
-        {inProgress.length === 0 ? (
-          <EmptyState title="No courses in progress." description="Start a course to see it here." />
-        ) : (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {inProgress.map((entry) => (
-              <LearningCourseCard key={entry.course.id} entry={entry} today={summary.today} />
-            ))}
-          </div>
-        )}
-      </section>
+      <InProgressCourses entries={inProgress} today={summary.today} />
 
-      <section className="space-y-4">
-        <h2 className="font-en-display text-2xl font-semibold text-ink">Completed</h2>
-        {completed.length === 0 ? (
-          <EmptyState title="No completed courses yet." description="Finish a course to see it here." />
-        ) : (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {completed.map((entry) => (
-              <LearningCourseCard key={entry.course.id} entry={entry} today={summary.today} />
-            ))}
-          </div>
-        )}
-      </section>
-
-      <section className="space-y-4">
-        <h2 className="font-en-display text-2xl font-semibold text-ink">Badges</h2>
-        <BadgeShelf badges={summary.badges} />
-      </section>
+      <CompletedCourses entries={completed} />
 
       <section className="space-y-4">
         <h2 className="font-en-display text-2xl font-semibold text-ink">Recent notes</h2>
