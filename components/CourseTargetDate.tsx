@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
+import { secondaryButton } from '@/lib/ui';
 
 interface CourseTargetDateProps {
   courseId: string;
@@ -42,7 +43,7 @@ export function CourseTargetDate({ courseId, initialDate }: CourseTargetDateProp
         type="button"
         onClick={() => void save()}
         disabled={saving}
-        className="rounded-lg border border-line px-2.5 py-1 font-medium text-green hover:border-gold disabled:opacity-60"
+        className={`${secondaryButton} px-3 py-1 text-xs text-green`}
       >
         {saving ? 'Saving…' : 'Save'}
       </button>

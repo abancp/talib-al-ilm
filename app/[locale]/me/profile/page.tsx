@@ -7,6 +7,8 @@ import { BadgeShelf } from '@/components/BadgeShelf';
 import { LearningCourseCard } from '@/components/LearningCourseCard';
 import { ProgressRing } from '@/components/ProgressRing';
 import { EmptyState } from '@/components/EmptyState';
+import { ArrowIcon } from '@/components/Icons';
+import { cardGlow, cardSurface, secondaryButton } from '@/lib/ui';
 import { Link } from '@/lib/i18n/routing';
 import type { Profile } from '@/lib/types/database';
 
@@ -90,17 +92,23 @@ export default async function ProfilePage({
               </p>
             </div>
           </div>
-          <Link
-            href="/me/settings"
-            className="rounded-lg border border-line px-4 py-2 text-sm font-medium text-green hover:border-gold"
-          >
-            Profile settings
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            {profile.profile_visibility === 'badges_public' && (
+              <Link href={`/u/${currentUser.userId}`} className={secondaryButton}>
+                View public profile
+                <ArrowIcon className="h-4 w-4" />
+              </Link>
+            )}
+            <Link href="/me/settings" className={secondaryButton}>
+              Profile settings
+              <ArrowIcon className="h-4 w-4" />
+            </Link>
+          </div>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {stats.map((stat) => (
-            <div key={stat.label} className="rounded-[var(--radius)] border border-line bg-surface p-4">
+            <div key={stat.label} className={`${cardSurface} ${cardGlow} p-4`}>
               <p className="meta-label text-gold">{stat.label}</p>
               <p className="mt-1 font-en-display text-2xl font-semibold text-ink">{stat.value}</p>
             </div>
@@ -116,7 +124,7 @@ export default async function ProfilePage({
         weekStart={profile.week_start ?? 0}
       />
 
-      <section className="space-y-4 rounded-[var(--radius)] border border-line bg-surface p-5 sm:p-6">
+      <section className={`${cardSurface} ${cardGlow} space-y-4 p-5 sm:p-6`}>
         <h2 className="font-en-display text-xl font-semibold text-ink">Weekly goal</h2>
         <div className="flex flex-wrap items-center gap-4">
           <ProgressRing value={summary.weekly.pct} label="Weekly goal progress" size={84} />
@@ -166,15 +174,16 @@ export default async function ProfilePage({
         ) : (
           <div className="grid gap-3 sm:grid-cols-2">
             {recentNotes.map((note) => (
-              <article key={note.id} className="space-y-1 rounded-[var(--radius)] border border-line bg-surface p-4">
+              <article key={note.id} className={`${cardSurface} space-y-2 p-4`}>
                 <p className="line-clamp-3 text-sm text-ink" dir="auto">
                   {note.body_md}
                 </p>
                 <Link
                   href={`/notes/share/${note.share_token}`}
-                  className="text-xs text-green hover:underline"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-green hover:text-gold"
                 >
-                  {note.courses?.title ?? 'Open note'} →
+                  {note.courses?.title ?? 'Open note'}
+                  <ArrowIcon className="h-3 w-3" />
                 </Link>
               </article>
             ))}

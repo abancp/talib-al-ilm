@@ -6,6 +6,8 @@ import { PublicNoteCollectionsPanel } from '@/components/PublicNoteCollectionsPa
 import { ProgressRing } from '@/components/ProgressRing';
 import { CourseTargetDate } from '@/components/CourseTargetDate';
 import { MilestoneToasts } from '@/components/MilestoneToasts';
+import { ArrowIcon } from '@/components/Icons';
+import { primaryButton } from '@/lib/ui';
 import { createClient } from '@/lib/supabase/server';
 import { getCurrentUser } from '@/lib/auth';
 import { getTrackEntries } from '@/lib/learning';
@@ -237,11 +239,9 @@ export default async function CourseDetailPage({
 
           <div className="flex flex-wrap items-center gap-4 pt-2">
             <ProgressRing value={progressPct} label={`${course.title} progress`} size={64} />
-            <Link
-              href={`/learn/${course.slug}`}
-              className="rounded-lg bg-green px-5 py-2.5 text-sm font-medium text-surface transition-opacity hover:opacity-90"
-            >
+            <Link href={`/learn/${course.slug}`} className={primaryButton}>
               {enrollment ? `Continue Learning (${progressPct}%)` : 'Start Learning'}
+              <ArrowIcon className="h-4 w-4" />
             </Link>
             {enrollment && (
               <span className="text-xs text-ink-muted">

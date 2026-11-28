@@ -47,7 +47,7 @@ export default async function PublicProfilePage({
 
       <section className="space-y-4">
         <h2 className="font-en-display text-2xl font-semibold text-ink">Badges</h2>
-        <BadgeShelf badges={badges} />
+        <BadgeShelf badges={badges} showLocked={false} />
       </section>
 
       <section className="space-y-4">

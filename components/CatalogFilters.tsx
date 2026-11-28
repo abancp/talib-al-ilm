@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { usePathname, useRouter } from '@/lib/i18n/routing';
+import { primaryButton } from '@/lib/ui';
+import { SearchIcon } from '@/components/Icons';
 import { LEVEL_LABELS, type CourseLevel, type Subject, type Tag } from '@/lib/types/database';
 
 interface CatalogFiltersProps {
@@ -44,10 +46,8 @@ export function CatalogFilters({ subjects, tags }: CatalogFiltersProps) {
           placeholder="Search courses, scholars, or kitabs (English, Malayalam, Arabic)…"
           className="flex-1 rounded-lg border border-line bg-bg px-3.5 py-2 text-sm text-ink placeholder:text-ink-muted focus:border-gold focus:outline-none"
         />
-        <button
-          type="submit"
-          className="rounded-lg bg-green px-4 py-2 text-sm font-medium text-surface transition-opacity hover:opacity-90"
-        >
+        <button type="submit" className={primaryButton}>
+          <SearchIcon className="h-4 w-4" />
           Search
         </button>
       </form>

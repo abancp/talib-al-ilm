@@ -1,6 +1,7 @@
 import { Link } from '@/lib/i18n/routing';
 import { ProgressBar } from '@/components/ProgressBar';
-import { ProgressRing } from '@/components/ProgressRing';
+import { ArrowIcon } from '@/components/Icons';
+import { cardGlow, cardSurface, secondaryButton } from '@/lib/ui';
 import { paceMessage } from '@/lib/activity';
 import type { LearningCourse } from '@/lib/learning';
 import { LANGUAGE_LABELS, LEVEL_LABELS, formatDuration } from '@/lib/types/database';
@@ -22,29 +23,32 @@ export function LearningCourseCard({ entry, compact = false, today }: LearningCo
         : 'font-en-display';
 
   return (
-    <article className="flex flex-col gap-3 rounded-[var(--radius)] border border-line bg-surface p-4 sm:p-5">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <span className="meta-label text-gold">
-          {subjectName ?? 'Course'} · {LEVEL_LABELS[course.level]}
-        </span>
+    <article
+      className={`${cardSurface} ${cardGlow} flex h-full flex-col gap-4 p-5 transition-[transform,box-shadow] duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:-translate-y-0.5 hover:shadow-[0_18px_44px_rgba(27,42,34,0.10)] sm:p-6`}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 space-y-1">
+          <span className="meta-label text-gold">
+            {subjectName ?? 'Course'} · {LEVEL_LABELS[course.level]}
+          </span>
+          <h3
+            dir="auto"
+            lang={course.language}
+            className={`${titleFontClass} ${compact ? 'text-lg' : 'text-xl'} font-semibold text-ink`}
+          >
+            {course.title}
+          </h3>
+        </div>
         {completed ? (
-          <span className="rounded-full bg-green/15 px-2 py-0.5 text-xs font-medium text-green">
+          <span className="shrink-0 rounded-full bg-green/15 px-2.5 py-1 text-xs font-medium text-green">
             Completed
           </span>
         ) : (
-          <span className="rounded-full border border-line px-2 py-0.5 text-xs text-ink-muted">
+          <span className="shrink-0 rounded-full border border-line bg-bg/60 px-2.5 py-1 text-xs text-ink-muted">
             {LANGUAGE_LABELS[course.language]}
           </span>
         )}
       </div>
-
-      <h3
-        dir="auto"
-        lang={course.language}
-        className={`${titleFontClass} ${compact ? 'text-lg' : 'text-xl'} font-semibold text-ink`}
-      >
-        {course.title}
-      </h3>
 
       {!compact && lastItemTitle && !completed && (
         <p dir="auto" className="text-xs text-ink-muted">
@@ -52,35 +56,33 @@ export function LearningCourseCard({ entry, compact = false, today }: LearningCo
         </p>
       )}
 
-      <div className="flex items-center gap-4">
-        <ProgressRing value={progressPct} label={`${course.title} progress`} size={56} />
-        <div className="min-w-0 flex-1 space-y-1.5">
-          <ProgressBar value={progressPct} label={`${course.title} progress`} />
-          <div className="flex items-center justify-between gap-2 text-xs text-ink-muted">
-            <span>
-              {completedCount} of {course.item_count} lessons · {formatDuration(course.total_duration_sec)}
-            </span>
-            <span>{progressPct}%</span>
-          </div>
-          {!completed && (
-            <p className="text-xs text-ink-muted">
-              {paceMessage(
-                Math.max(0, course.item_count - completedCount),
-                enrollment.target_date,
-                today ?? new Date().toISOString().slice(0, 10),
-              )}
-            </p>
-          )}
+      <div className="space-y-2 rounded-2xl border border-line/70 bg-bg/50 p-3">
+        <div className="flex items-center justify-between gap-2 text-xs text-ink-muted">
+          <span>Course progress</span>
+          <span className="font-semibold text-green">{progressPct}%</span>
         </div>
+        <ProgressBar value={progressPct} label={`${course.title} progress`} />
+        <div className="flex items-center justify-between gap-2 text-xs text-ink-muted">
+          <span>
+            {completedCount} of {course.item_count} lessons · {formatDuration(course.total_duration_sec)}
+          </span>
+        </div>
+        {!completed && (
+          <p className="text-xs text-ink-muted">
+            {paceMessage(
+              Math.max(0, course.item_count - completedCount),
+              enrollment.target_date,
+              today ?? new Date().toISOString().slice(0, 10),
+            )}
+          </p>
+        )}
       </div>
 
-      <div className="mt-auto flex items-center justify-between border-t border-line pt-3">
+      <div className="mt-auto flex items-center justify-between gap-2 border-t border-line pt-3">
         <span className="text-xs text-ink-muted">{LANGUAGE_LABELS[course.language]}</span>
-        <Link
-          href={`/learn/${course.slug}`}
-          className="text-sm font-medium text-green hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
-        >
-          {completed ? 'Review' : 'Continue'} →
+        <Link href={`/learn/${course.slug}`} className={`${secondaryButton} px-3 py-1.5 text-xs`}>
+          {completed ? 'Review' : 'Continue'}
+          <ArrowIcon className="h-3.5 w-3.5" />
         </Link>
       </div>
     </article>

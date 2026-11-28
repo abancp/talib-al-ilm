@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { secondaryButton } from '@/lib/ui';
+import { BookmarkIcon, CheckIcon } from '@/components/Icons';
 import type { BookmarkTarget } from '@/lib/types/database';
 
 interface BookmarkButtonProps {
@@ -51,14 +53,19 @@ export function BookmarkButton({
             ? `rounded px-2 py-0.5 text-xs disabled:opacity-50 ${
                 saved ? 'bg-gold/15 text-gold' : 'text-ink-muted hover:text-ink'
               }`
-            : `rounded-lg border px-3 py-1.5 text-xs font-medium disabled:opacity-50 ${
-                saved
-                  ? 'border-gold bg-gold/15 text-gold'
-                  : 'border-line bg-surface text-ink-muted hover:border-gold hover:text-ink'
+            : `${secondaryButton} px-3 py-1.5 text-xs ${
+                saved ? 'border-gold bg-gold/15 text-gold' : 'text-ink-muted'
               }`
         }
       >
-        {busy ? 'Saving…' : saved ? 'Saved' : 'Bookmark'}
+        {busy ? (
+          'Saving…'
+        ) : (
+          <>
+            {saved ? <CheckIcon className="h-3.5 w-3.5" /> : <BookmarkIcon className="h-3.5 w-3.5" />}
+            {saved ? 'Saved' : 'Bookmark'}
+          </>
+        )}
       </button>
       {error && <span className="text-xs text-red-600 dark:text-red-400">{error}</span>}
     </span>

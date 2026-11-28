@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Script from 'next/script';
 import { notFound } from 'next/navigation';
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, getTranslations } from 'next-intl/server';
@@ -6,8 +7,10 @@ import { fontVariables } from '@/lib/fonts';
 import { routing, Link, type Locale } from '@/lib/i18n/routing';
 import { getCurrentUser } from '@/lib/auth';
 import { QueryProvider } from '@/components/QueryProvider';
+import { SiteNav } from '@/components/SiteNav';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { AuthControls } from '@/components/AuthControls';
+import { SparkIcon } from '@/components/Icons';
 import '@/app/globals.css';
 
 export function generateStaticParams() {
@@ -41,10 +44,9 @@ export default async function LocaleLayout({
     notFound();
   }
 
-  const [messages, tSite, tNav, tFooter, currentUser] = await Promise.all([
+  const [messages, tSite, tFooter, currentUser] = await Promise.all([
     getMessages(),
     getTranslations({ locale, namespace: 'site' }),
-    getTranslations({ locale, namespace: 'nav' }),
     getTranslations({ locale, namespace: 'footer' }),
     getCurrentUser(),
   ]);
@@ -61,47 +63,52 @@ export default async function LocaleLayout({
   return (
     <html lang={locale} dir={dir} className={fontVariables} suppressHydrationWarning>
       <body className="bg-bg text-ink antialiased">
+        <Script
+          id="ilm-theme-init"
+          strategy="beforeInteractive"
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{var t=localStorage.getItem('ilm-theme');if(!t){t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}document.documentElement.setAttribute('data-theme',t)}catch(e){}",
+          }}
+        />
         <QueryProvider>
           <NextIntlClientProvider messages={messages}>
             <div className="mx-auto flex min-h-dvh max-w-7xl flex-col px-4 sm:px-6">
-              <header className="flex flex-wrap items-center justify-between gap-4 border-b border-line py-5">
-                <div className="flex items-center gap-6">
-                  <Link href="/" className="text-xl font-semibold tracking-normal text-green">
-                    {tSite('name')}
-                  </Link>
-                  <nav className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-ink-muted">
-                    <Link href="/" className="hover:text-ink">
-                      {tNav('home')}
+              <a
+                href="#main-content"
+                className="sr-only rounded-full bg-green px-4 py-2 text-sm font-medium text-surface focus:not-sr-only focus:absolute focus:top-3 focus:start-3 focus:z-50"
+              >
+                Skip to content
+              </a>
+
+              <header className="sticky top-0 z-40 -mx-4 border-b border-line/80 bg-bg/80 px-4 py-3 backdrop-blur-md sm:-mx-6 sm:px-6">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <Link
+                      href="/"
+                      className="flex shrink-0 items-center gap-2 rounded-full text-green"
+                      title={tSite('name')}
+                    >
+                      <span className="grid h-8 w-8 place-items-center rounded-xl bg-green text-surface shadow-[0_8px_20px_rgba(31,77,58,0.24)]">
+                        <SparkIcon className="h-4 w-4" />
+                      </span>
+                      <span className="hidden text-base font-semibold tracking-tight sm:inline">
+                        {tSite('name')}
+                      </span>
                     </Link>
-                    <Link href="/courses" className="hover:text-ink">
-                      {tNav('catalog')}
-                    </Link>
-                    <Link href="/tracks" className="hover:text-ink">
-                      {tNav('tracks')}
-                    </Link>
-                    <Link href="/scholars" className="hover:text-ink">
-                      {tNav('scholars')}
-                    </Link>
-                    <Link href="/books" className="hover:text-ink">
-                      {tNav('books')}
-                    </Link>
-                    <Link href="/tags" className="hover:text-ink">
-                      {tNav('tags')}
-                    </Link>
-                    {authUser && (
-                      <Link href="/me" className="hover:text-ink">
-                        {tNav('myLearning')}
-                      </Link>
-                    )}
-                  </nav>
-                </div>
-                <div className="flex flex-wrap items-center gap-3">
-                  <ThemeToggle />
-                  <AuthControls user={authUser} />
+                    <SiteNav signedIn={Boolean(authUser)} />
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-2">
+                    <ThemeToggle />
+                    <AuthControls user={authUser} />
+                  </div>
                 </div>
               </header>
 
-              <main className="flex-1 py-10 sm:py-14">{children}</main>
+              <main id="main-content" className="flex-1 py-10 sm:py-14">
+                {children}
+              </main>
 
               <footer className="border-t border-line py-6 text-sm text-ink-muted">
                 <p>{tFooter('note')}</p>

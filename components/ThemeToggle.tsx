@@ -2,6 +2,8 @@
 
 import { useEffect, useSyncExternalStore } from 'react';
 import { useTranslations } from 'next-intl';
+import { iconButton } from '@/lib/ui';
+import { MoonIcon, SunIcon } from '@/components/Icons';
 
 type Theme = 'light' | 'dark';
 
@@ -44,9 +46,10 @@ export function ThemeToggle() {
       type="button"
       onClick={toggleTheme}
       aria-label={t('theme')}
-      className="rounded-lg border border-line bg-surface px-3 py-1.5 text-sm text-ink transition-colors hover:border-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+      title={theme === 'light' ? t('dark') : t('light')}
+      className={iconButton}
     >
-      {theme === 'light' ? t('dark') : t('light')}
+      {theme === 'light' ? <MoonIcon className="h-4 w-4" /> : <SunIcon className="h-4 w-4" />}
     </button>
   );
 }

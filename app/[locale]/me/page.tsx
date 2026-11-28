@@ -8,6 +8,8 @@ import { ContinueLearningCard } from '@/components/ContinueLearningCard';
 import { CourseTargetDate } from '@/components/CourseTargetDate';
 import { ProgressRing } from '@/components/ProgressRing';
 import { EmptyState } from '@/components/EmptyState';
+import { ArrowIcon } from '@/components/Icons';
+import { cardGlow, cardSurface, primaryButton, secondaryButton } from '@/lib/ui';
 import { Link } from '@/lib/i18n/routing';
 import type { BookmarkTarget } from '@/lib/types/database';
 
@@ -131,17 +133,17 @@ export default async function MyLearningPage({
             <strong className="font-medium text-ink">{summary.streak.current}</strong> day streak
           </span>
         </div>
-        <nav aria-label="My learning sections" className="flex flex-wrap gap-4 pt-2 text-sm">
-          <a href="#in-progress" className="text-green hover:underline">In Progress</a>
-          <a href="#completed" className="text-green hover:underline">Completed</a>
-          <a href="#bookmarks" className="text-green hover:underline">Bookmarks</a>
-          <Link href="/me/profile" className="text-green hover:underline">Profile</Link>
-          <Link href="/me/settings" className="text-green hover:underline">Settings</Link>
+        <nav aria-label="My learning sections" className="flex flex-wrap gap-2 pt-2">
+          <a href="#in-progress" className={secondaryButton}>In Progress</a>
+          <a href="#completed" className={secondaryButton}>Completed</a>
+          <a href="#bookmarks" className={secondaryButton}>Bookmarks</a>
+          <Link href="/me/profile" className={secondaryButton}>Profile</Link>
+          <Link href="/me/settings" className={secondaryButton}>Settings</Link>
         </nav>
       </section>
 
       {idleEntry && (
-        <div className="rounded-[var(--radius)] border border-line bg-surface p-4 text-sm text-ink-muted">
+        <div className={`${cardSurface} p-4 text-sm text-ink-muted`}>
           It has been a week since <span className="font-medium text-ink">{idleEntry.course.title}</span>.
           A short lesson today would be a gentle way back.
         </div>
@@ -157,7 +159,7 @@ export default async function MyLearningPage({
       )}
 
       <section className="grid gap-5 lg:grid-cols-[auto_minmax(0,1fr)]">
-        <div className="flex items-center gap-4 rounded-[var(--radius)] border border-line bg-surface p-5">
+        <div className={`${cardSurface} ${cardGlow} flex items-center gap-4 p-5`}>
           <ProgressRing value={summary.weekly.pct} label="Weekly goal progress" size={84} />
           <div className="space-y-1">
             <p className="meta-label text-gold">This week</p>
@@ -172,7 +174,7 @@ export default async function MyLearningPage({
             </p>
           </div>
         </div>
-        <div className="rounded-[var(--radius)] border border-line bg-surface p-5">
+        <div className={`${cardSurface} ${cardGlow} p-5`}>
           <p className="meta-label text-gold">Suggested next step</p>
           <p className="mt-1 text-sm text-ink">
             {nextSuggested
@@ -180,8 +182,12 @@ export default async function MyLearningPage({
               : 'Keep your streak alive with one lesson or one note today.'}
           </p>
           {nextSuggested && (
-            <Link href={`/learn/${nextSuggested.course.slug}`} className="text-sm font-medium text-green hover:underline">
-              Open {nextSuggested.course.title} →
+            <Link
+              href={`/learn/${nextSuggested.course.slug}`}
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-green hover:text-gold"
+            >
+              Open {nextSuggested.course.title}
+              <ArrowIcon className="h-3.5 w-3.5" />
             </Link>
           )}
           {continueEntry && (
@@ -200,11 +206,9 @@ export default async function MyLearningPage({
           title="You have not started a course yet."
           description="Browse the catalog, open a course, and your progress will appear here automatically."
           action={
-            <Link
-              href="/courses"
-              className="rounded-lg bg-green px-5 py-2.5 text-sm font-medium text-surface transition-opacity hover:opacity-90"
-            >
+            <Link href="/courses" className={primaryButton}>
               Browse Courses
+              <ArrowIcon className="h-4 w-4" />
             </Link>
           }
         />
@@ -268,7 +272,7 @@ export default async function MyLearningPage({
                 {savedCourses.map((course) => (
                   <article
                     key={`course-${course.id}`}
-                    className="space-y-2 rounded-[var(--radius)] border border-line bg-surface p-4"
+                    className={`${cardSurface} space-y-2 p-4`}
                   >
                     <p className="meta-label text-gold">Course</p>
                     <Link
@@ -282,7 +286,7 @@ export default async function MyLearningPage({
                 {savedItems.map((item) => (
                   <article
                     key={`item-${item.id}`}
-                    className="space-y-2 rounded-[var(--radius)] border border-line bg-surface p-4"
+                    className={`${cardSurface} space-y-2 p-4`}
                   >
                     <p className="meta-label text-gold">Lesson {item.position}</p>
                     <Link
@@ -302,7 +306,7 @@ export default async function MyLearningPage({
                   return (
                     <article
                       key={`note-${note.id}`}
-                      className="space-y-2 rounded-[var(--radius)] border border-line bg-surface p-4"
+                      className={`${cardSurface} space-y-2 p-4`}
                     >
                       <p className="meta-label text-gold">Note</p>
                       <Link href={href} className="font-medium text-ink hover:text-gold">
