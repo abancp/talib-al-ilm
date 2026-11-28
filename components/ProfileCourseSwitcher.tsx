@@ -47,8 +47,8 @@ function CourseRow({
 
   return (
     <article className={`${cardSurface} ${cardGlow} overflow-hidden`}>
-      <div className="flex flex-col sm:flex-row">
-        <div className="relative aspect-video w-full shrink-0 overflow-hidden bg-bg sm:aspect-auto sm:w-36 sm:self-stretch">
+      <div className="flex flex-col">
+        <div className="relative aspect-video w-full shrink-0 overflow-hidden bg-bg">
           {entry.course.cover_url ? (
             <img
               src={entry.course.cover_url}
