@@ -24,7 +24,7 @@ export function LearningCourseCard({ entry, compact = false, today }: LearningCo
 
   return (
     <article
-      className={`${cardSurface} ${cardGlow} flex h-full flex-col gap-4 p-5 transition-[transform,box-shadow] duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:-translate-y-0.5 hover:shadow-[0_18px_44px_rgba(27,42,34,0.10)] sm:p-6`}
+      className={`${cardSurface} ${cardGlow} flex h-full flex-col gap-4 p-5 sm:p-6`}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">

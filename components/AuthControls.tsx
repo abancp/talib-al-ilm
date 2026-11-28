@@ -1,10 +1,6 @@
-'use client';
-
-import { useState } from 'react';
-import { createClient } from '@/lib/supabase/client';
-import { Link, useRouter } from '@/lib/i18n/routing';
-import { iconButton, primaryButton, secondaryButton, quietLink } from '@/lib/ui';
-import { ShieldIcon, SignOutIcon, UserIcon } from '@/components/Icons';
+import { Link } from '@/lib/i18n/routing';
+import { secondaryButton } from '@/lib/ui';
+import { ShieldIcon, UserIcon } from '@/components/Icons';
 import type { AppRole } from '@/lib/types/database';
 
 interface AuthControlsProps {
@@ -15,23 +11,9 @@ interface AuthControlsProps {
 }
 
 export function AuthControls({ user }: AuthControlsProps) {
-  const router = useRouter();
-  const [signingOut, setSigningOut] = useState(false);
-
-  async function handleSignOut() {
-    setSigningOut(true);
-    try {
-      const supabase = createClient();
-      await supabase.auth.signOut();
-      router.refresh();
-    } finally {
-      setSigningOut(false);
-    }
-  }
-
   if (!user) {
     return (
-      <Link href="/sign-in" className={primaryButton}>
+      <Link href="/sign-in" className={secondaryButton}>
         Sign in
       </Link>
     );
@@ -43,9 +25,13 @@ export function AuthControls({ user }: AuthControlsProps) {
   return (
     <div className="flex items-center gap-2">
       {isCurator && (
-        <Link href="/admin" className={`${quietLink} text-gold`} title="Admin dashboard">
+        <Link
+          href="/admin"
+          title="Admin dashboard"
+          className={`${secondaryButton} flex items-center px-3 py-1.5 text-xs text-gold`}
+        >
           <ShieldIcon className="h-4 w-4" />
-          <span className="hidden text-xs font-medium sm:inline">Admin</span>
+          <span>Admin</span>
         </Link>
       )}
 
@@ -62,17 +48,6 @@ export function AuthControls({ user }: AuthControlsProps) {
           {user.displayName}
         </span>
       </Link>
-
-      <button
-        type="button"
-        onClick={handleSignOut}
-        disabled={signingOut}
-        aria-label="Sign out"
-        title="Sign out"
-        className={iconButton}
-      >
-        <SignOutIcon className="h-4 w-4" />
-      </button>
     </div>
   );
 }

@@ -89,7 +89,7 @@ export default async function LocaleLayout({
                       className="flex shrink-0 items-center gap-2 rounded-full text-green"
                       title={tSite('name')}
                     >
-                      <span className="grid h-8 w-8 place-items-center rounded-xl bg-green text-surface shadow-[0_8px_20px_rgba(31,77,58,0.24)]">
+                      <span className="grid h-8 w-8 place-items-center rounded-xl bg-green text-surface">
                         <SparkIcon className="h-4 w-4" />
                       </span>
                       <span className="hidden text-base font-semibold tracking-tight sm:inline">
@@ -100,8 +100,8 @@ export default async function LocaleLayout({
                   </div>
 
                   <div className="flex shrink-0 items-center gap-2">
-                    <ThemeToggle />
                     <AuthControls user={authUser} />
+                    <ThemeToggle />
                   </div>
                 </div>
               </header>

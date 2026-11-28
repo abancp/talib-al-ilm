@@ -41,7 +41,7 @@ export function SiteNav({ signedIn }: SiteNavProps) {
         aria-current={active ? 'page' : undefined}
         className={`${mobile ? 'block rounded-xl px-3 py-2.5 text-sm' : quietLink} ${
           active
-            ? 'bg-surface font-medium text-green shadow-[0_6px_18px_rgba(27,42,34,0.06)]'
+            ? 'bg-surface font-medium text-green'
             : 'hover:text-ink'
         }`}
       >

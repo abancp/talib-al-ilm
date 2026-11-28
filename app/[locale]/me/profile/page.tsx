@@ -8,6 +8,7 @@ import { LearningCourseCard } from '@/components/LearningCourseCard';
 import { ProgressRing } from '@/components/ProgressRing';
 import { EmptyState } from '@/components/EmptyState';
 import { ArrowIcon } from '@/components/Icons';
+import { SignOutButton } from '@/components/SignOutButton';
 import { cardGlow, cardSurface, secondaryButton } from '@/lib/ui';
 import { Link } from '@/lib/i18n/routing';
 import type { Profile } from '@/lib/types/database';
@@ -103,6 +104,7 @@ export default async function ProfilePage({
               Profile settings
               <ArrowIcon className="h-4 w-4" />
             </Link>
+            <SignOutButton />
           </div>
         </div>
 

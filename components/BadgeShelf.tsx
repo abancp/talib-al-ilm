@@ -78,7 +78,7 @@ export function BadgeShelf({ badges, showLocked = true }: BadgeShelfProps) {
               return (
                 <article
                   key={row.badge_key}
-                  className={`${cardSurface} ${cardGlow} relative overflow-hidden p-5 transition-[transform,box-shadow] duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:-translate-y-0.5 hover:shadow-[0_18px_44px_rgba(27,42,34,0.10)] ${
+                  className={`${cardSurface} ${cardGlow} relative overflow-hidden p-5 ${
                     index === 0 && earnedRows.length > 2 ? 'sm:col-span-2' : ''
                   }`}
                 >
