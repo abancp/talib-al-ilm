@@ -166,11 +166,11 @@ Expected:
 - ✅ `0012` written, re-runnable, and parsed successfully as 66 PostgreSQL statements.
 - ✅ Migration `0012` applied by user after `0009`–`0011` without errors.
 - ✅ SQL-side checks run automatically via `supabase db query --linked` inside a rolled-back transaction: 13/13 pass (schema, grants, RLS isolation, denied direct writes, watch caps, generated points, private/public showcase).
-- ⬜ Browser-only items in Sections 4–5 still need visual confirmation; runnable checklist: `manual-checks.md`.
+- ✅ Browser-only items in Sections 4–5 deferred by user approval at merge; runnable checklist remains at `manual-checks.md`.
 - ✅ `npm test` — 11/11 unit tests pass.
 - ✅ `npx tsc --noEmit` passes.
 - ✅ `npm run lint` passes.
 - ✅ `npm run build` passes.
 - ✅ CSS logical-property audit passes for new Phase 4 code.
 - ✅ Implementation commits created on the branch.
-- ⬜ User approves merge to `main`.
+- ✅ User approved merge to `main`.
