@@ -4,9 +4,8 @@ import { getLearningCourses } from '@/lib/learning';
 import { getActivitySummary } from '@/lib/activity-data';
 import { ActivityHeatmap } from '@/components/ActivityHeatmap';
 import { BadgeStrip } from '@/components/BadgeStrip';
-import { CompletedCourses, InProgressCourses } from '@/components/ProfileCourses';
-import { WeeklyGoalEditor } from '@/components/WeeklyGoalEditor';
-import { EmptyState } from '@/components/EmptyState';
+import { ProfileCourseSwitcher } from '@/components/ProfileCourseSwitcher';
+import { WeeklyGoalCard } from '@/components/WeeklyGoalCard';
 import { ArrowIcon } from '@/components/Icons';
 import { SignOutButton } from '@/components/SignOutButton';
 import { cardGlow, cardSurface, secondaryButton } from '@/lib/ui';
@@ -36,25 +35,11 @@ export default async function ProfilePage({
     profile_visibility: 'private',
   };
 
-  const [summary, entries, notesRes] = await Promise.all([
+  const [summary, entries] = await Promise.all([
     getActivitySummary(supabase, currentUser.userId, profile),
     getLearningCourses(supabase, currentUser.userId),
-    supabase
-      .from('notes')
-      .select('id, body_md, created_at, share_token, courses(slug, title)')
-      .eq('user_id', currentUser.userId)
-      .order('created_at', { ascending: false })
-      .limit(6),
   ]);
 
-  type RecentNote = {
-    id: string;
-    body_md: string;
-    created_at: string;
-    share_token: string;
-    courses: { slug: string; title: string } | null;
-  };
-  const recentNotes = (notesRes.data as RecentNote[] | null) ?? [];
   const inProgress = entries.filter((entry) => !entry.enrollment.completed_at);
   const completed = entries.filter((entry) => Boolean(entry.enrollment.completed_at));
 
@@ -128,41 +113,19 @@ export default async function ProfilePage({
         weekStart={profile.week_start ?? 0}
       />
 
-      <WeeklyGoalEditor
-        profileId={currentUser.userId}
-        goalType={profile.weekly_goal_type}
-        goalTarget={profile.weekly_goal_target}
+      <WeeklyGoalCard
         current={summary.weekly.current}
+        target={profile.weekly_goal_target}
+        type={profile.weekly_goal_type}
         pct={summary.weekly.pct}
       />
 
-      <InProgressCourses entries={inProgress} today={summary.today} />
+      <ProfileCourseSwitcher
+        active={inProgress}
+        completed={completed}
+        today={summary.today}
+      />
 
-      <CompletedCourses entries={completed} />
-
-      <section className="space-y-4">
-        <h2 className="font-en-display text-2xl font-semibold text-ink">Recent notes</h2>
-        {recentNotes.length === 0 ? (
-          <EmptyState title="No notes yet." description="Notes you write while learning appear here." />
-        ) : (
-          <div className="grid gap-3 sm:grid-cols-2">
-            {recentNotes.map((note) => (
-              <article key={note.id} className={`${cardSurface} space-y-2 p-4`}>
-                <p className="line-clamp-3 text-sm text-ink" dir="auto">
-                  {note.body_md}
-                </p>
-                <Link
-                  href={`/notes/share/${note.share_token}`}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-green hover:text-gold"
-                >
-                  {note.courses?.title ?? 'Open note'}
-                  <ArrowIcon className="h-3 w-3" />
-                </Link>
-              </article>
-            ))}
-          </div>
-        )}
-      </section>
     </div>
   );
 }
