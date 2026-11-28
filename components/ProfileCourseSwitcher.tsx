@@ -97,7 +97,7 @@ function CourseRow({
             <Link
               href={lessonHref(entry)}
               aria-label={`Open ${entry.course.title}`}
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-green hover:border-gold hover:text-gold focus-visible:outline-2 focus-visible:outline-gold"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-green bg-green text-surface hover:bg-green/90 focus-visible:outline-2 focus-visible:outline-gold"
             >
               <ArrowIcon className="h-4 w-4" />
             </Link>
