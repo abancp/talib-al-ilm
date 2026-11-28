@@ -165,7 +165,8 @@ Expected:
 - ✅ Spec written and user decisions recorded, including the later earned-rest-day update.
 - ✅ `0012` written, re-runnable, and parsed successfully as 66 PostgreSQL statements.
 - ✅ Migration `0012` applied by user after `0009`–`0011` without errors.
-- ⬜ Sections 2–6 completed manually in Supabase/the browser; runnable checklist: `manual-checks.md`.
+- ✅ SQL-side checks run automatically via `supabase db query --linked` inside a rolled-back transaction: 13/13 pass (schema, grants, RLS isolation, denied direct writes, watch caps, generated points, private/public showcase).
+- ⬜ Browser-only items in Sections 4–5 still need visual confirmation; runnable checklist: `manual-checks.md`.
 - ✅ `npm test` — 11/11 unit tests pass.
 - ✅ `npx tsc --noEmit` passes.
 - ✅ `npm run lint` passes.
