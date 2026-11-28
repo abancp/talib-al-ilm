@@ -187,10 +187,10 @@ export function ProfileCourseSwitcher({
         role="tabpanel"
         id={`profile-panel-${tab}`}
         aria-labelledby={`profile-tab-${tab}`}
-        className="grid gap-2 md:grid-cols-2"
+        className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
       >
         {entries.length === 0 ? (
-          <div className="md:col-span-2">
+          <div className="sm:col-span-2 lg:col-span-3 xl:col-span-4">
             <EmptyState
               title={tab === 'active' ? 'No courses in progress.' : 'No completed courses yet.'}
               description={
