@@ -74,7 +74,7 @@ Run each snippet separately so the expected error is visible.
 
 ```sql
 begin;
-set_config(
+select set_config(
   'request.jwt.claims',
   (select jsonb_build_object('sub', id, 'role', 'authenticated')::text
    from auth.users order by created_at desc limit 1),
@@ -92,7 +92,7 @@ rollback;
 
 ```sql
 begin;
-set_config(
+select set_config(
   'request.jwt.claims',
   (select jsonb_build_object('sub', id, 'role', 'authenticated')::text
    from auth.users order by created_at desc limit 1),
@@ -107,7 +107,7 @@ rollback;
 
 ```sql
 begin;
-set_config(
+select set_config(
   'request.jwt.claims',
   (select jsonb_build_object('sub', id, 'role', 'authenticated')::text
    from auth.users order by created_at desc limit 1),
@@ -125,7 +125,7 @@ rollback;
 
 ```sql
 begin;
-set_config(
+select set_config(
   'request.jwt.claims',
   (select jsonb_build_object('sub', id, 'role', 'authenticated')::text
    from auth.users order by created_at desc limit 1),
@@ -147,7 +147,7 @@ rollback;
 
 ```sql
 begin;
-set_config(
+select set_config(
   'request.jwt.claims',
   (select jsonb_build_object('sub', id, 'role', 'authenticated')::text
    from auth.users order by created_at desc limit 1),
@@ -164,7 +164,7 @@ rollback;
 
 ```sql
 begin;
-set_config(
+select set_config(
   'request.jwt.claims',
   (select jsonb_build_object('sub', id, 'role', 'authenticated')::text
    from auth.users order by created_at desc limit 1),
