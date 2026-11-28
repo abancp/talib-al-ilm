@@ -71,18 +71,18 @@ function CourseRow({
           <h3
             dir="auto"
             lang={entry.course.language}
-            className={`${titleClass(entry.course.language)} truncate text-base font-semibold text-ink`}
+            className={`${titleClass(entry.course.language)} h-6 truncate text-base font-semibold text-ink`}
           >
             {entry.course.title}
           </h3>
 
           <ProgressBar value={entry.progressPct} label={`${entry.course.title} progress`} />
 
-          <p className="text-xs text-ink-muted">
+          <p className="h-4 text-xs text-ink-muted">
             {entry.completedCount}/{entry.course.item_count} lessons
           </p>
 
-          <div className="mt-auto flex items-center justify-between gap-2 border-t border-line pt-2">
+          <div className="mt-auto flex min-h-8 items-center justify-between gap-2 border-t border-line pt-2">
             {completed ? (
               <span />
             ) : (
@@ -97,7 +97,7 @@ function CourseRow({
             <Link
               href={lessonHref(entry)}
               aria-label={`Open ${entry.course.title}`}
-              className="shrink-0 text-green hover:text-gold"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-green hover:border-gold hover:text-gold focus-visible:outline-2 focus-visible:outline-gold"
             >
               <ArrowIcon className="h-4 w-4" />
             </Link>

@@ -169,6 +169,6 @@ export function paceMessage(
 
   const every = Math.ceil(daysLeft / remainingLessons);
   return every <= 1
-    ? 'About 1 lesson a day keeps you on track.'
-    : `About 1 lesson every ${every} days keeps you on track.`;
+    ? 'About 1 lesson / day keeps you on track.'
+    : `About 1 lesson / ${every} days keeps you on track.`;
 }

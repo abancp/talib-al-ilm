@@ -15,7 +15,7 @@ const fieldClass =
 
 function PaceText({ text }: { text: string }) {
   const match = text.match(
-    /About 1 lesson a day|About 1 lesson every \d+ days|A lesson today|Course complete/,
+    /About 1 lesson \/ day|About 1 lesson \/ \d+ days|A lesson today|Course complete/,
   );
   if (!match) return <>{text}</>;
 
@@ -62,7 +62,7 @@ export function CourseTargetDate({ courseId, initialDate, pace }: CourseTargetDa
         type="button"
         onClick={() => setEditing(true)}
         aria-label="Change target date"
-        className="group text-start text-xs text-ink-muted"
+        className="group block w-full truncate text-start text-xs text-ink-muted"
       >
         <PaceText text={pace!} />
       </button>
