@@ -25,8 +25,9 @@ Implementation is organized into **small, verifiable phases**. Each phase should
 *Goal: A student can sign in, browse/search courses in all 3 UI languages, watch lessons with auto-resume, track progress, and take timestamped private notes. Curators can import courses from YouTube playlists.*
 
 - **1.1 Auth & Profile**
-  - Wire Supabase Auth (Google Sign-In + Email Magic Link).
-  - Auto-create `profiles` row, sync `ui_lang` preference, and add sign-in/sign-out UI.
+  - Wire Supabase Auth with the current email/password flow and add sign-in/sign-out UI.
+  - Auto-create `profiles` row and sync saved preferences.
+  - **Not implementing now:** Google Sign-In, email magic link, and SMS sign-in.
 - **1.2 Admin Playlist Importer & Course Editor**
   - Build server-side `/api/import-playlist` route using YouTube Data API v3 (`playlistItems.list`, `videos.list`).
   - Build `/admin` course creation/edit form (assign subject, level, language, format, scholar, book, tags; publish/archive).
@@ -79,16 +80,20 @@ Implementation is organized into **small, verifiable phases**. Each phase should
 
 ---
 
-## Phase 4: Retention & Offline
-*Goal: Help students build consistent study habits and access notes offline.*
+## Phase 4: Retention & Notes Export
+*Goal: Help students build consistent study habits and keep a private, browser-generated copy of their notes.*
 
-- **4.1 Streaks & Weekly Goals**
-  - Track daily study activity and configurable weekly goals (minutes or lessons).
-- **4.2 Completion Badges**
-  - Award and display completion badges for finished courses and tracks.
-- **4.3 Notes Export & PWA**
-  - Export personal notes to Markdown and PDF.
-  - Add PWA manifest and service worker for installability and offline access to saved notes and course outlines.
+- **4.1 Streaks & Weekly Goals** — Delivered.
+  - Track daily study activity and configurable weekly goals.
+- **4.2 Completion Badges** — Delivered.
+  - Award and display completion badges for finished courses.
+- **4.3 Notes Export** — Implement now.
+  - Export personal notes to Markdown.
+  - Save notes as PDF using a dedicated print view and the browser's print dialog.
+  - Keep export fully browser-side; no upload, messaging, or server job.
+- **4.4 PWA & Offline — Not implementing now**
+  - Service worker, install prompt, offline caching, and offline note queue are paused.
+  - No offline course outline or cached profile view is planned in this phase.
 
 ---
 
@@ -98,5 +103,5 @@ Implementation is organized into **small, verifiable phases**. Each phase should
 - Curator-written self-quiz review questions per course.
 - Reading companion linking a PDF or web page of the kitab per lesson.
 - Study groups with shared progress.
-- Optional email/push study reminders.
+- **Not implementing now:** email, SMS, and push study reminders. No provider or scheduled job is planned.
 - Moderated per-course discussions and public read-only API.
