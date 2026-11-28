@@ -173,3 +173,21 @@ export function BookmarkIcon(props: IconProps) {
     </Icon>
   );
 }
+
+export function ExternalLinkIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M14 5h5v5M19 5l-8 8" />
+      <path d="M18 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h4" />
+    </Icon>
+  );
+}
+
+export function PdfIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M6 3h9l4 4v14H6V3Z" />
+      <path d="M14 3v5h5M9 17v-4h1.5a1.5 1.5 0 0 1 0 3H9M14 16.5h3M14 13h3" />
+    </Icon>
+  );
+}

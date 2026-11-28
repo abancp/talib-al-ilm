@@ -1,8 +1,14 @@
 import { requireCurator } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
 import { AdminNav } from '@/components/admin/AdminNav';
-import { TaxonomyManager, type TaxonomyField, type TaxonomyRecord } from '@/components/admin/TaxonomyManager';
-import type { Book, Subject } from '@/lib/types/database';
+import { BookManager } from '@/components/admin/BookManager';
+import type {
+  Book,
+  BookAuthorLink,
+  BookExplanationLink,
+  Scholar,
+  Subject,
+} from '@/lib/types/database';
 
 export default async function AdminBooksPage({
   params,
@@ -13,62 +19,34 @@ export default async function AdminBooksPage({
   await requireCurator(locale);
 
   const supabase = await createClient();
-  const [booksRes, subjectsRes] = await Promise.all([
+  const [booksRes, subjectsRes, scholarsRes, authorsRes, explanationsRes] = await Promise.all([
     supabase.from('books').select('*').order('title_en'),
     supabase.from('subjects').select('id, name_en').order('name_en'),
+    supabase.from('scholars').select('id, name_en').order('name_en'),
+    supabase.from('book_authors').select('book_id, scholar_id, role, position'),
+    supabase
+      .from('book_explanations')
+      .select('source_book_id, explanation_book_id, note, position'),
   ]);
-
-  const books = (booksRes.data as Book[] | null) ?? [];
-  const subjects = (subjectsRes.data as Pick<Subject, 'id' | 'name_en'>[] | null) ?? [];
-
-  const fields: TaxonomyField[] = [
-    { name: 'titleEn', label: 'Title (English)', type: 'text', required: true },
-    { name: 'titleMl', label: 'Title (Malayalam)', type: 'text' },
-    { name: 'titleAr', label: 'Title (Arabic)', type: 'text' },
-    { name: 'author', label: 'Author', type: 'text' },
-    {
-      name: 'originalLanguage',
-      label: 'Original language',
-      type: 'text',
-      placeholder: 'ar',
-      help: 'Defaults to ar when left blank.',
-    },
-    {
-      name: 'subjectId',
-      label: 'Subject',
-      type: 'select',
-      options: [{ value: '', label: 'No subject' }, ...subjects.map((s) => ({ value: s.id, label: s.name_en }))],
-    },
-    { name: 'slug', label: 'Slug', type: 'text', help: 'Leave blank to generate automatically.' },
-    { name: 'description', label: 'Description', type: 'textarea', colSpan: 3 },
-  ];
-
-  const records: TaxonomyRecord[] = books.map((book) => ({
-    id: book.id,
-    slug: book.slug,
-    titleEn: book.title_en,
-    titleMl: book.title_ml,
-    titleAr: book.title_ar,
-    author: book.author,
-    originalLanguage: book.original_language,
-    subjectId: book.subject_id,
-    description: book.description,
-  }));
 
   return (
     <div className="space-y-6">
       <AdminNav active="books" />
-      <TaxonomyManager
-        kind="book"
-        singular="Book"
-        plural="Books"
-        description="Kitabs and classical texts explained by the courses in the catalog."
-        records={records}
-        fields={fields}
-        primaryField="titleEn"
-        secondaryField="author"
-        emptyMessage="No books yet. Create a kitab, then link courses to it."
-        previewBase="/books"
+      <div className="space-y-2">
+        <p className="meta-label text-gold">Library admin</p>
+        <h1 className="font-en-display text-3xl font-semibold text-ink">Books</h1>
+        <p className="max-w-2xl text-sm text-ink-muted">
+          Add kitabs with a public Google Drive PDF, upload a cover, select authors and translators,
+          and link explanation books.
+        </p>
+      </div>
+
+      <BookManager
+        books={(booksRes.data as Book[] | null) ?? []}
+        subjects={(subjectsRes.data as Pick<Subject, 'id' | 'name_en'>[] | null) ?? []}
+        scholars={(scholarsRes.data as Pick<Scholar, 'id' | 'name_en'>[] | null) ?? []}
+        authorLinks={(authorsRes.data as BookAuthorLink[] | null) ?? []}
+        explanationLinks={(explanationsRes.data as BookExplanationLink[] | null) ?? []}
       />
     </div>
   );

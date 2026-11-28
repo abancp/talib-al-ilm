@@ -70,6 +70,24 @@ export interface Book {
   original_language: string;
   subject_id: string | null;
   description: string | null;
+  pdf_url?: string | null;
+  thumbnail_url?: string | null;
+}
+
+export type BookAuthorRole = 'author' | 'translator';
+
+export interface BookAuthorLink {
+  book_id: string;
+  scholar_id: string;
+  role: BookAuthorRole;
+  position: number;
+}
+
+export interface BookExplanationLink {
+  source_book_id: string;
+  explanation_book_id: string;
+  note: string | null;
+  position: number;
 }
 
 export interface Tag {
