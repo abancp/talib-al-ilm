@@ -101,7 +101,9 @@ Implementation is organized into **small, verifiable phases**. Each phase should
 *Goal: Features to consider after real student feedback.*
 
 - Curator-written self-quiz review questions per course.
-- Reading companion linking a PDF or web page of the kitab per lesson.
+- **5.1 Book Library & Reader** — Implement now.
+  - Curators add books with a public Google Drive PDF link, uploaded thumbnail, selected authors/translators, and linked explanation books (sharhs).
+  - Students get a filterable kitab library, rich book detail pages, and a focused PDF reader view.
 - Study groups with shared progress.
 - **Not implementing now:** email, SMS, and push study reminders. No provider or scheduled job is planned.
 - Moderated per-course discussions and public read-only API.
