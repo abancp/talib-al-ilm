@@ -89,6 +89,10 @@ export default async function ProfilePage({
               Profile settings
               <ArrowIcon className="h-4 w-4" />
             </Link>
+            <Link href="/me/notes/export" className={secondaryButton}>
+              Export notes
+              <ArrowIcon className="h-4 w-4" />
+            </Link>
             <SignOutButton />
           </div>
         </div>

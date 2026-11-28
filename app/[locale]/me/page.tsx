@@ -139,6 +139,7 @@ export default async function MyLearningPage({
           <a href="#bookmarks" className={secondaryButton}>Bookmarks</a>
           <Link href="/me/profile" className={secondaryButton}>Profile</Link>
           <Link href="/me/settings" className={secondaryButton}>Settings</Link>
+          <Link href="/me/notes/export" className={secondaryButton}>Export notes</Link>
         </nav>
       </section>
 
