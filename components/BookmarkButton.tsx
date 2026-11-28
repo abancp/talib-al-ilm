@@ -41,6 +41,31 @@ export function BookmarkButton({
     }
   }
 
+  if (compact) {
+    const label = saved ? 'Remove bookmark' : 'Bookmark lesson';
+    return (
+      <button
+        type="button"
+        onClick={() => void toggle()}
+        disabled={busy}
+        aria-pressed={saved}
+        aria-label={label}
+        title={error || label}
+        className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-gold ${
+          saved ? 'bg-gold/15 text-gold' : 'text-ink-muted hover:bg-bg hover:text-ink'
+        }`}
+      >
+        {busy ? (
+          <span className="h-3.5 w-3.5 animate-spin rounded-full border border-current border-t-transparent" />
+        ) : saved ? (
+          <CheckIcon className="h-3.5 w-3.5" />
+        ) : (
+          <BookmarkIcon className="h-3.5 w-3.5" />
+        )}
+      </button>
+    );
+  }
+
   return (
     <span className="inline-flex flex-col gap-1">
       <button
@@ -48,15 +73,9 @@ export function BookmarkButton({
         onClick={() => void toggle()}
         disabled={busy}
         aria-pressed={saved}
-        className={
-          compact
-            ? `rounded px-2 py-0.5 text-xs disabled:opacity-50 ${
-                saved ? 'bg-gold/15 text-gold' : 'text-ink-muted hover:text-ink'
-              }`
-            : `${secondaryButton} px-3 py-1.5 text-xs ${
-                saved ? 'border-gold bg-gold/15 text-gold' : 'text-ink-muted'
-              }`
-        }
+        className={`${secondaryButton} px-3 py-1.5 text-xs ${
+          saved ? 'border-gold bg-gold/15 text-gold' : 'text-ink-muted'
+        }`}
       >
         {busy ? (
           'Saving…'
