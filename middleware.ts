@@ -1,6 +1,6 @@
 import { createServerClient } from '@supabase/ssr';
 import createIntlMiddleware from 'next-intl/middleware';
-import { type NextRequest } from 'next/server';
+import { NextResponse, type NextRequest } from 'next/server';
 import { routing } from './lib/i18n/routing';
 
 const intlMiddleware = createIntlMiddleware(routing);
@@ -31,7 +31,24 @@ export default async function middleware(request: NextRequest) {
     },
   });
 
-  await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  const segments = request.nextUrl.pathname.split('/').filter(Boolean);
+  const currentLocale = (routing.locales as readonly string[]).includes(segments[0] ?? '')
+    ? segments[0]
+    : routing.defaultLocale;
+  const pathWithoutLocale = segments[0] === currentLocale ? segments.slice(1) : segments;
+
+  if (!user && pathWithoutLocale[0] === 'me') {
+    const signInPath =
+      currentLocale === routing.defaultLocale ? '/sign-in' : `/${currentLocale}/sign-in`;
+    const signInResponse = NextResponse.redirect(new URL(signInPath, request.url));
+    response.cookies.getAll().forEach((cookie) => signInResponse.cookies.set(cookie));
+    return signInResponse;
+  }
+
   return response;
 }
 
