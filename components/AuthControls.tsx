@@ -39,7 +39,7 @@ export function AuthControls({ user }: AuthControlsProps) {
         href="/me/profile"
         title="Your profile"
         aria-label="Your profile"
-        className={`${secondaryButton} gap-2 px-2 py-1.5`}
+        className={`${secondaryButton} gap-2 px-1 py-1.5`}
       >
         <span className="flex h-6 w-6 items-center justify-center rounded-full bg-green/10 text-xs font-semibold text-green">
           {initial || <UserIcon className="h-3.5 w-3.5" />}
