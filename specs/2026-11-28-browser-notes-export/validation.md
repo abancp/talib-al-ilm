@@ -2,18 +2,18 @@
 
 ## Automated gates
 
-- [ ] `npm test -- --run`
-- [ ] `npx tsc --noEmit`
-- [ ] `npm run lint`
-- [ ] `npm run build`
+- [x] `npm test -- --run` — 15/15 passed.
+- [x] `npx tsc --noEmit`
+- [x] `npm run lint`
+- [x] `npm run build`
 
 ## Automated checks
 
-- [ ] Pure export tests cover all-course export, course filter, general-note exclusion, ordering, timestamp formatting, and heading escaping.
-- [ ] Signed-out `/me/notes/export` returns a redirect to `/sign-in`.
-- [ ] Signed-out `/me/notes/export/print` returns a redirect to `/sign-in`.
-- [ ] CSS audit shows no physical `left/right` margin, padding, border, text alignment, or positioning in new code.
+- [x] Pure export tests cover all-course export, course filter, general-note exclusion, ordering, timestamp formatting, and heading escaping.
+- [x] Signed-out `/en/me/notes/export` returns `307` to `/sign-in`.
+- [x] Signed-out `/en/me/notes/export/print` returns `307` to `/sign-in`.
+- [x] CSS audit shows no new physical `left/right` margin, padding, border, text alignment, or positioning.
 
 ## Result
 
-Run after implementation and record here.
+Automated validation passed. Browser-only checks in `manual-checks.md` remain deferred until requested.
