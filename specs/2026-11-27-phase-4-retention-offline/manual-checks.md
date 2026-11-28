@@ -1,15 +1,27 @@
 # Manual checks — Phase 4 core
 
-Run these after `0012_phase4_retention.sql` is applied. Replace the placeholders with your own IDs.
-
-- `<UUID>` = your auth user id (`select auth.uid()` while signed in, or from `auth.users`).
-- `<COURSE>` = a published course you are enrolled in.
+Run these after `0012_phase4_retention.sql` is applied. The SQL snippets below are copy-paste safe: they pick the most recently created user and one of that user's published enrolled courses automatically. If you have several users, change the `auth.users` query to select yours.
 
 Reply with the line numbers that fail, or `PASS` if all pass.
 
 ---
 
 ## A. Supabase SQL Editor checks (as postgres)
+
+### A0. Identify your test user and course
+
+```sql
+select id, email from auth.users order by created_at desc limit 1;
+
+select e.course_id, c.slug
+from enrollments e
+join courses c on c.id = e.course_id
+where e.user_id = (select id from auth.users order by created_at desc limit 1)
+  and c.status = 'published'
+limit 1;
+```
+
+Use these IDs for the browser URL in B14.
 
 ### A1. Schema
 
@@ -62,8 +74,13 @@ Run each snippet separately so the expected error is visible.
 
 ```sql
 begin;
+set_config(
+  'request.jwt.claims',
+  (select jsonb_build_object('sub', id, 'role', 'authenticated')::text
+   from auth.users order by created_at desc limit 1),
+  true
+);
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"<UUID>","role":"authenticated"}';
 select auth.uid();
 select count(*) from daily_activity where user_id <> auth.uid();
 select count(*) from user_badges where user_id <> auth.uid();
@@ -71,12 +88,17 @@ select count(*) from completed_lessons where user_id <> auth.uid();
 rollback;
 ```
 
-**PASS when:** `auth.uid()` is your UUID and all three counts are `0`.
+**PASS when:** `auth.uid()` is the ID from A0 and all three counts are `0`.
 
 ```sql
 begin;
+set_config(
+  'request.jwt.claims',
+  (select jsonb_build_object('sub', id, 'role', 'authenticated')::text
+   from auth.users order by created_at desc limit 1),
+  true
+);
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"<UUID>","role":"authenticated"}';
 insert into daily_activity (user_id, day, notes_written) values (auth.uid(), current_date, 99);
 rollback;
 ```
@@ -85,9 +107,17 @@ rollback;
 
 ```sql
 begin;
+set_config(
+  'request.jwt.claims',
+  (select jsonb_build_object('sub', id, 'role', 'authenticated')::text
+   from auth.users order by created_at desc limit 1),
+  true
+);
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"<UUID>","role":"authenticated"}';
-select record_watch('<COURSE>'::uuid, 61);
+select record_watch(
+  (select course_id from enrollments where user_id = auth.uid() limit 1),
+  61
+);
 rollback;
 ```
 
@@ -95,9 +125,17 @@ rollback;
 
 ```sql
 begin;
+set_config(
+  'request.jwt.claims',
+  (select jsonb_build_object('sub', id, 'role', 'authenticated')::text
+   from auth.users order by created_at desc limit 1),
+  true
+);
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"<UUID>","role":"authenticated"}';
-select record_watch('<COURSE>'::uuid, 60);
+select record_watch(
+  (select course_id from enrollments where user_id = auth.uid() limit 1),
+  60
+);
 select user_id, day, seconds_watched, notes_written, lessons_completed, courses_completed, points
 from daily_activity where user_id = auth.uid() order by day desc limit 1;
 rollback;
@@ -109,24 +147,37 @@ rollback;
 
 ```sql
 begin;
+set_config(
+  'request.jwt.claims',
+  (select jsonb_build_object('sub', id, 'role', 'authenticated')::text
+   from auth.users order by created_at desc limit 1),
+  true
+);
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"<UUID>","role":"authenticated"}';
 update profiles set profile_visibility = 'private' where id = auth.uid();
-rollback;
-```
-
-Then, as `anon`:
-
-```sql
-begin;
 set local role anon;
-select get_public_profile('<UUID>'::uuid);
+select get_public_profile((select id from auth.users order by created_at desc limit 1));
 rollback;
 ```
 
 **PASS when:** `{}`.
 
-Repeat with `profile_visibility = 'badges_public'` and confirm the JSON has only `displayName`, `badges`, and `completedCourses` — no email, points, seconds, heatmap, notes, or stats.
+```sql
+begin;
+set_config(
+  'request.jwt.claims',
+  (select jsonb_build_object('sub', id, 'role', 'authenticated')::text
+   from auth.users order by created_at desc limit 1),
+  true
+);
+set local role authenticated;
+update profiles set profile_visibility = 'badges_public' where id = auth.uid();
+set local role anon;
+select get_public_profile((select id from auth.users order by created_at desc limit 1));
+rollback;
+```
+
+**PASS when:** JSON has only `displayName`, `badges`, and `completedCourses` — no email, points, seconds, heatmap, notes, or stats.
 
 ---
 
@@ -145,5 +196,5 @@ Repeat with `profile_visibility = 'badges_public'` and confirm the JSON has only
 11. A 19-character note earns no point; a 20-character note earns one; six qualifying notes contribute only five note points that day.
 12. Complete an unmark/remark lesson and a course: points and `completed_lessons`/`completion_awarded_at` stay once-only.
 13. Completed course page shows lessons, hours, notes, and Next in track when available.
-14. `/u/<UUID>` is private when visibility is private and shows only badges + completed courses when opted in.
+14. `/u/<user-id-from-A0>` is private when visibility is private and shows only badges + completed courses when opted in.
 15. No email/push, no reminders, no PWA/offline controls, no locale switcher, and no leaderboard appear anywhere.
