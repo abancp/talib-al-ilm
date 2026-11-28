@@ -1,14 +1,17 @@
 import { Link } from '@/lib/i18n/routing';
 import { ProgressBar } from '@/components/ProgressBar';
+import { ProgressRing } from '@/components/ProgressRing';
+import { paceMessage } from '@/lib/activity';
 import type { LearningCourse } from '@/lib/learning';
-import { LANGUAGE_LABELS, LEVEL_LABELS } from '@/lib/types/database';
+import { LANGUAGE_LABELS, LEVEL_LABELS, formatDuration } from '@/lib/types/database';
 
 interface LearningCourseCardProps {
   entry: LearningCourse;
   compact?: boolean;
+  today?: string;
 }
 
-export function LearningCourseCard({ entry, compact = false }: LearningCourseCardProps) {
+export function LearningCourseCard({ entry, compact = false, today }: LearningCourseCardProps) {
   const { course, enrollment, subjectName, completedCount, progressPct, lastItemTitle } = entry;
   const completed = Boolean(enrollment.completed_at);
   const titleFontClass =
@@ -49,13 +52,25 @@ export function LearningCourseCard({ entry, compact = false }: LearningCourseCar
         </p>
       )}
 
-      <div className="space-y-1.5">
-        <ProgressBar value={progressPct} label={`${course.title} progress`} />
-        <div className="flex items-center justify-between text-xs text-ink-muted">
-          <span>
-            {completedCount} of {course.item_count} lessons
-          </span>
-          <span>{progressPct}%</span>
+      <div className="flex items-center gap-4">
+        <ProgressRing value={progressPct} label={`${course.title} progress`} size={56} />
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <ProgressBar value={progressPct} label={`${course.title} progress`} />
+          <div className="flex items-center justify-between gap-2 text-xs text-ink-muted">
+            <span>
+              {completedCount} of {course.item_count} lessons · {formatDuration(course.total_duration_sec)}
+            </span>
+            <span>{progressPct}%</span>
+          </div>
+          {!completed && (
+            <p className="text-xs text-ink-muted">
+              {paceMessage(
+                Math.max(0, course.item_count - completedCount),
+                enrollment.target_date,
+                today ?? new Date().toISOString().slice(0, 10),
+              )}
+            </p>
+          )}
         </div>
       </div>
 

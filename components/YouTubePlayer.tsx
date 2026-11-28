@@ -49,6 +49,8 @@ interface YouTubePlayerProps {
   onSavePosition: (seconds: number, options?: { force?: boolean }) => void;
   onDurationReady?: (seconds: number) => void;
   onAutoComplete: () => void;
+  onWatchedSeconds?: (seconds: number) => void;
+  onPlaybackStopped?: () => void;
 }
 
 function safeCurrentTime(player: YTPlayerInstance | null): number {
@@ -78,17 +80,31 @@ export const YouTubePlayer = forwardRef<YouTubePlayerHandle, YouTubePlayerProps>
       onSavePosition,
       onDurationReady,
       onAutoComplete,
+      onWatchedSeconds,
+      onPlaybackStopped,
     },
     ref,
   ) {
     const containerRef = useRef<HTMLDivElement>(null);
     const playerRef = useRef<YTPlayerInstance | null>(null);
     const completedTriggeredRef = useRef(false);
-    const callbacksRef = useRef({ onSavePosition, onDurationReady, onAutoComplete });
+    const callbacksRef = useRef({
+      onSavePosition,
+      onDurationReady,
+      onAutoComplete,
+      onWatchedSeconds,
+      onPlaybackStopped,
+    });
 
     useEffect(() => {
-      callbacksRef.current = { onSavePosition, onDurationReady, onAutoComplete };
-    }, [onSavePosition, onDurationReady, onAutoComplete]);
+      callbacksRef.current = {
+        onSavePosition,
+        onDurationReady,
+        onAutoComplete,
+        onWatchedSeconds,
+        onPlaybackStopped,
+      };
+    }, [onSavePosition, onDurationReady, onAutoComplete, onWatchedSeconds, onPlaybackStopped]);
 
     useImperativeHandle(ref, () => ({
       seekTo(seconds: number) {
@@ -110,6 +126,7 @@ export const YouTubePlayer = forwardRef<YouTubePlayerHandle, YouTubePlayerProps>
       let intervalId: ReturnType<typeof setInterval> | null = null;
       let cancelled = false;
       let reportedDuration = 0;
+      let lastWatchSample: number | null = null;
 
       function reportDuration(player: YTPlayerInstance | null) {
         if (!player) return;
@@ -122,6 +139,29 @@ export const YouTubePlayer = forwardRef<YouTubePlayerHandle, YouTubePlayerProps>
         } catch {
           // Duration is not available until the iframe is ready.
         }
+      }
+
+      function sampleWatchTime(player: YTPlayerInstance | null, states: YTGlobal['PlayerState']) {
+        if (!player || player.getPlayerState() !== states.PLAYING) {
+          lastWatchSample = null;
+          return;
+        }
+        const current = safeCurrentTime(player);
+        if (lastWatchSample !== null) {
+          const delta = current - lastWatchSample;
+          // Only accept real forward playback. Seeks and rewinds earn nothing.
+          if (delta > 0 && delta <= 5) {
+            callbacksRef.current.onWatchedSeconds?.(delta);
+          }
+        }
+        lastWatchSample = current;
+      }
+
+      function stopWatchTracking() {
+        if (lastWatchSample !== null) {
+          callbacksRef.current.onPlaybackStopped?.();
+        }
+        lastWatchSample = null;
       }
 
       function initPlayer() {
@@ -152,6 +192,7 @@ export const YouTubePlayer = forwardRef<YouTubePlayerHandle, YouTubePlayerProps>
               if (event.data === states.PAUSED || event.data === states.ENDED) {
                 const pos = safeCurrentTime(playerRef.current);
                 callbacksRef.current.onSavePosition(pos, { force: true });
+                stopWatchTracking();
               }
 
               if (event.data === states.ENDED && !completedTriggeredRef.current) {
@@ -172,6 +213,7 @@ export const YouTubePlayer = forwardRef<YouTubePlayerHandle, YouTubePlayerProps>
               const current = safeCurrentTime(player);
               const duration = player.getDuration();
               callbacksRef.current.onSavePosition(current);
+              sampleWatchTime(player, states);
               if (duration > 0 && current / duration >= 0.9 && !completedTriggeredRef.current) {
                 completedTriggeredRef.current = true;
                 callbacksRef.current.onAutoComplete();
@@ -206,6 +248,7 @@ export const YouTubePlayer = forwardRef<YouTubePlayerHandle, YouTubePlayerProps>
         if (intervalId) clearInterval(intervalId);
         const player = playerRef.current;
         playerRef.current = null;
+        stopWatchTracking();
         if (player) {
           const pos = safeCurrentTime(player);
           if (pos > 0) callbacksRef.current.onSavePosition(pos, { force: true });

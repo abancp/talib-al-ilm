@@ -1,7 +1,12 @@
 import { requireUser } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
 import { getLearningCourses } from '@/lib/learning';
+import { getActivitySummary } from '@/lib/activity-data';
+import { dayDifference } from '@/lib/activity';
 import { LearningCourseCard } from '@/components/LearningCourseCard';
+import { ContinueLearningCard } from '@/components/ContinueLearningCard';
+import { CourseTargetDate } from '@/components/CourseTargetDate';
+import { ProgressRing } from '@/components/ProgressRing';
 import { EmptyState } from '@/components/EmptyState';
 import { Link } from '@/lib/i18n/routing';
 import type { BookmarkTarget } from '@/lib/types/database';
@@ -15,7 +20,10 @@ export default async function MyLearningPage({
   const currentUser = await requireUser(locale);
   const supabase = await createClient();
 
-  const entries = await getLearningCourses(supabase, currentUser.userId);
+  const [entries, summary] = await Promise.all([
+    getLearningCourses(supabase, currentUser.userId),
+    getActivitySummary(supabase, currentUser.userId, currentUser.profile ?? null),
+  ]);
 
   const { data: bookmarkRowsData } = await supabase
     .from('bookmarks')
@@ -71,6 +79,28 @@ export default async function MyLearningPage({
   const inProgress = entries.filter((entry) => !entry.enrollment.completed_at);
   const completed = entries.filter((entry) => Boolean(entry.enrollment.completed_at));
   const lessonsCompleted = entries.reduce((total, entry) => total + entry.completedCount, 0);
+  const continueEntry = inProgress.find((entry) => entry.enrollment.last_item_id) ?? inProgress[0] ?? null;
+
+  let nextItemId: string | null = null;
+  let nextItemTitle: string | null = null;
+  if (continueEntry) {
+    const { data: itemRowsData } = await supabase
+      .from('course_items')
+      .select('id, title, position')
+      .eq('course_id', continueEntry.course.id)
+      .order('position', { ascending: true });
+    const itemRows = (itemRowsData as { id: string; title: string; position: number }[] | null) ?? [];
+    const done = new Set(continueEntry.enrollment.completed_item_ids ?? []);
+    const firstUndone = itemRows.find((item) => !done.has(item.id)) ?? null;
+    nextItemId = firstUndone?.id ?? continueEntry.enrollment.last_item_id ?? null;
+    nextItemTitle = firstUndone?.title ?? continueEntry.lastItemTitle ?? null;
+  }
+
+  const nextSuggested = inProgress.find((entry) => entry.course.id !== continueEntry?.course.id) ?? null;
+  const idleEntry =
+    inProgress.find(
+      (entry) => dayDifference(entry.enrollment.updated_at.slice(0, 10), summary.today) > 7,
+    ) ?? null;
 
   return (
     <div className="space-y-10">
@@ -97,12 +127,72 @@ export default async function MyLearningPage({
           <span className="rounded-full border border-line bg-surface px-3 py-1 text-ink-muted">
             <strong className="font-medium text-ink">{bookmarkCount}</strong> bookmarks
           </span>
+          <span className="rounded-full border border-line bg-surface px-3 py-1 text-ink-muted">
+            <strong className="font-medium text-ink">{summary.streak.current}</strong> day streak
+          </span>
         </div>
         <nav aria-label="My learning sections" className="flex flex-wrap gap-4 pt-2 text-sm">
           <a href="#in-progress" className="text-green hover:underline">In Progress</a>
           <a href="#completed" className="text-green hover:underline">Completed</a>
           <a href="#bookmarks" className="text-green hover:underline">Bookmarks</a>
+          <Link href="/me/profile" className="text-green hover:underline">Profile</Link>
+          <Link href="/me/settings" className="text-green hover:underline">Settings</Link>
         </nav>
+      </section>
+
+      {idleEntry && (
+        <div className="rounded-[var(--radius)] border border-line bg-surface p-4 text-sm text-ink-muted">
+          It has been a week since <span className="font-medium text-ink">{idleEntry.course.title}</span>.
+          A short lesson today would be a gentle way back.
+        </div>
+      )}
+
+      {continueEntry && (
+        <ContinueLearningCard
+          entry={continueEntry}
+          today={summary.today}
+          nextItemId={nextItemId}
+          nextItemTitle={nextItemTitle}
+        />
+      )}
+
+      <section className="grid gap-5 lg:grid-cols-[auto_minmax(0,1fr)]">
+        <div className="flex items-center gap-4 rounded-[var(--radius)] border border-line bg-surface p-5">
+          <ProgressRing value={summary.weekly.pct} label="Weekly goal progress" size={84} />
+          <div className="space-y-1">
+            <p className="meta-label text-gold">This week</p>
+            <p className="text-sm text-ink">
+              {summary.weekly.target
+                ? `${summary.weekly.current} of ${summary.weekly.target} ${currentUser.profile?.weekly_goal_type ?? 'lessons'}`
+                : 'No weekly goal set'}
+            </p>
+            <p className="text-xs text-ink-muted">
+              {(summary.totals.seconds / 3600).toFixed(1)} hours · {summary.totals.lessons} lessons ·{' '}
+              {summary.streak.current}-day streak
+            </p>
+          </div>
+        </div>
+        <div className="rounded-[var(--radius)] border border-line bg-surface p-5">
+          <p className="meta-label text-gold">Suggested next step</p>
+          <p className="mt-1 text-sm text-ink">
+            {nextSuggested
+              ? `Return to ${nextSuggested.course.title} for a short session.`
+              : 'Keep your streak alive with one lesson or one note today.'}
+          </p>
+          {nextSuggested && (
+            <Link href={`/learn/${nextSuggested.course.slug}`} className="text-sm font-medium text-green hover:underline">
+              Open {nextSuggested.course.title} →
+            </Link>
+          )}
+          {continueEntry && (
+            <div className="mt-3 border-t border-line pt-3">
+              <CourseTargetDate
+                courseId={continueEntry.course.id}
+                initialDate={continueEntry.enrollment.target_date}
+              />
+            </div>
+          )}
+        </div>
       </section>
 
       {entries.length === 0 ? (
@@ -138,7 +228,7 @@ export default async function MyLearningPage({
             ) : (
               <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 {inProgress.map((entry) => (
-                  <LearningCourseCard key={entry.course.id} entry={entry} />
+                  <LearningCourseCard key={entry.course.id} entry={entry} today={summary.today} />
                 ))}
               </div>
             )}
@@ -157,7 +247,7 @@ export default async function MyLearningPage({
             ) : (
               <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 {completed.map((entry) => (
-                  <LearningCourseCard key={entry.course.id} entry={entry} />
+                  <LearningCourseCard key={entry.course.id} entry={entry} today={summary.today} />
                 ))}
               </div>
             )}

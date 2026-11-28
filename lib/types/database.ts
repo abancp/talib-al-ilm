@@ -8,6 +8,8 @@ export type BookmarkTarget = 'course' | 'item' | 'note';
 export type RequestStatus = 'open' | 'accepted' | 'rejected' | 'resolved';
 export type ReportType = 'dead_video' | 'wrong_order' | 'wrong_attribution' | 'other';
 export type ScholarRole = 'class_by' | 'explanation_by' | 'author' | 'translator';
+export type WeeklyGoalType = 'lessons' | 'minutes' | 'days';
+export type ProfileVisibility = 'private' | 'badges_public';
 
 export interface CourseScholar {
   course_id: string;
@@ -30,6 +32,11 @@ export interface Profile {
   ui_lang: 'en' | 'ml' | 'ar';
   role: AppRole;
   created_at: string;
+  timezone: string;
+  week_start: number;
+  weekly_goal_type: WeeklyGoalType | null;
+  weekly_goal_target: number | null;
+  profile_visibility: ProfileVisibility;
 }
 
 export interface Subject {
@@ -144,6 +151,42 @@ export interface Enrollment {
   started_at: string;
   updated_at: string;
   completed_at: string | null;
+  target_date: string | null;
+  completion_awarded_at: string | null;
+}
+
+export interface DailyActivity {
+  user_id: string;
+  day: string;
+  seconds_watched: number;
+  lessons_completed: number;
+  notes_written: number;
+  courses_completed: number;
+  last_course_id: string | null;
+  points: number;
+}
+
+export interface UserBadge {
+  user_id: string;
+  badge_key: string;
+  earned_at: string;
+}
+
+export interface PublicBadge {
+  key: string;
+  earnedAt: string;
+}
+
+export interface PublicCompletedCourse {
+  title: string;
+  slug: string;
+  completedAt: string;
+}
+
+export interface PublicProfile {
+  displayName: string;
+  badges: PublicBadge[];
+  completedCourses: PublicCompletedCourse[];
 }
 
 export interface Note {
