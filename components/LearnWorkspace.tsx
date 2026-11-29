@@ -91,12 +91,19 @@ export function LearnWorkspace({
     const supabase = createClient();
     while (remaining > 0) {
       const chunk = Math.min(60, remaining);
-      const { error } = await supabase.rpc('record_watch', {
-        p_course: course.id,
-        p_seconds: chunk,
-      });
-      if (error) {
-        console.error('record_watch failed', error.message);
+      try {
+        const { error } = await supabase.rpc('record_watch', {
+          p_course: course.id,
+          p_seconds: chunk,
+        });
+        if (error) {
+          if (!/failed to fetch|network|abort/i.test(error.message)) {
+            console.warn('record_watch failed', error.message);
+          }
+          watchBufferRef.current += remaining;
+          return;
+        }
+      } catch {
         watchBufferRef.current += remaining;
         return;
       }
@@ -167,24 +174,30 @@ export function LearnWorkspace({
     lastPersistedRef.current = { itemId: activeItem.id, at: now, position };
 
     const supabase = createClient();
-    let { error } = await supabase.rpc('save_position', {
-      p_course: course.id,
-      p_item: activeItem.id,
-      p_position: position,
-      p_duration: duration || durationOverrides[activeItem.id] || null,
-    });
-
-    // Before migration 0008 is applied, only the 3-argument function exists.
-    if (error && isMissingDurationArg(error)) {
-      const fallback = await supabase.rpc('save_position', {
+    try {
+      let { error } = await supabase.rpc('save_position', {
         p_course: course.id,
         p_item: activeItem.id,
         p_position: position,
+        p_duration: duration || durationOverrides[activeItem.id] || null,
       });
-      error = fallback.error;
-    }
 
-    if (error) console.error('save_position failed', error.message);
+      // Before migration 0008 is applied, only the 3-argument function exists.
+      if (error && isMissingDurationArg(error)) {
+        const fallback = await supabase.rpc('save_position', {
+          p_course: course.id,
+          p_item: activeItem.id,
+          p_position: position,
+        });
+        error = fallback.error;
+      }
+
+      if (error && !/failed to fetch|network|abort/i.test(error.message)) {
+        console.warn('save_position failed', error.message);
+      }
+    } catch {
+      // Ignore transient network/navigation aborts during unmount or offline transitions.
+    }
   }
 
   function handleDurationReady(seconds: number) {

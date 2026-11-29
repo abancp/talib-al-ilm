@@ -16,8 +16,11 @@ import { AuthControls } from '@/components/AuthControls';
 import '@/app/globals.css';
 
 export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#1f4d3a' },
+    { media: '(prefers-color-scheme: light)', color: '#f6f3ec' },
     { media: '(prefers-color-scheme: dark)', color: '#090a0a' },
   ],
 };
@@ -40,7 +43,7 @@ export async function generateMetadata({
     manifest: '/manifest.webmanifest',
     appleWebApp: {
       capable: true,
-      statusBarStyle: 'default',
+      statusBarStyle: 'black-translucent',
       title: t('name'),
     },
     icons: {
@@ -87,7 +90,7 @@ export default async function LocaleLayout({
           strategy="beforeInteractive"
           dangerouslySetInnerHTML={{
             __html:
-              "try{var t=localStorage.getItem('ilm-theme');if(!t){t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}document.documentElement.setAttribute('data-theme',t)}catch(e){}",
+              "try{var t=localStorage.getItem('ilm-theme');if(!t){t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}document.documentElement.setAttribute('data-theme',t);var c=t==='dark'?'#090a0a':'#f6f3ec';document.querySelectorAll('meta[name=\"theme-color\"]').forEach(function(m){m.setAttribute('content',c)})}catch(e){}",
           }}
         />
         <QueryProvider>

@@ -348,12 +348,13 @@ export default async function MyLearningPage({
                 {savedCourses.map((course) => (
                   <article
                     key={`course-${course.id}`}
-                    className={`${cardSurface} space-y-2 p-4`}
+                    className={`${cardSurface} min-w-0 space-y-2 p-4`}
                   >
                     <p className="meta-label text-gold">Course</p>
                     <Link
                       href={`/courses/${course.slug}`}
-                      className="font-medium text-ink hover:text-gold"
+                      dir="auto"
+                      className="block break-words font-medium text-ink hover:text-gold"
                     >
                       {course.title}
                     </Link>
@@ -362,16 +363,19 @@ export default async function MyLearningPage({
                 {savedItems.map((item) => (
                   <article
                     key={`item-${item.id}`}
-                    className={`${cardSurface} space-y-2 p-4`}
+                    className={`${cardSurface} min-w-0 space-y-2 p-4`}
                   >
                     <p className="meta-label text-gold">Lesson {item.position}</p>
                     <Link
                       href={`/learn/${item.courses?.slug ?? ''}?item=${item.id}`}
-                      className="font-medium text-ink hover:text-gold"
+                      dir="auto"
+                      className="block break-words font-medium text-ink hover:text-gold"
                     >
                       {item.title}
                     </Link>
-                    <p className="text-xs text-ink-muted">{item.courses?.title}</p>
+                    <p dir="auto" className="truncate text-xs text-ink-muted">
+                      {item.courses?.title}
+                    </p>
                   </article>
                 ))}
                 {savedNotes.map((note) => {
@@ -382,13 +386,19 @@ export default async function MyLearningPage({
                   return (
                     <article
                       key={`note-${note.id}`}
-                      className={`${cardSurface} space-y-2 p-4`}
+                      className={`${cardSurface} min-w-0 space-y-2 p-4`}
                     >
                       <p className="meta-label text-gold">Note</p>
-                      <Link href={href} className="font-medium text-ink hover:text-gold">
+                      <Link
+                        href={href}
+                        dir="auto"
+                        className="block break-words font-medium text-ink hover:text-gold"
+                      >
                         {note.public_description || note.body_md.slice(0, 100)}
                       </Link>
-                      <p className="text-xs text-ink-muted">{note.courses?.title}</p>
+                      <p dir="auto" className="truncate text-xs text-ink-muted">
+                        {note.courses?.title}
+                      </p>
                     </article>
                   );
                 })}

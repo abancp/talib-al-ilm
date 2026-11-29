@@ -26,18 +26,26 @@ function subscribeTheme(callback: () => void) {
   };
 }
 
+function applyThemeMeta(theme: Theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  const color = theme === 'dark' ? '#090a0a' : '#f6f3ec';
+  document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
+    meta.setAttribute('content', color);
+  });
+}
+
 export function ThemeToggle() {
   const t = useTranslations('controls');
   const theme = useSyncExternalStore<Theme>(subscribeTheme, getPreferredTheme, () => 'light');
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
+    applyThemeMeta(theme);
   }, [theme]);
 
   function toggleTheme() {
     const next: Theme = theme === 'light' ? 'dark' : 'light';
     window.localStorage.setItem(STORAGE_KEY, next);
-    document.documentElement.setAttribute('data-theme', next);
+    applyThemeMeta(next);
     window.dispatchEvent(new Event(THEME_EVENT));
   }
 
