@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getCurrentUser } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
-import { extractVideoId, fetchVideoOEmbed } from '@/lib/youtube/client';
+import { extractVideoId, fetchVideoDurationSeconds, fetchVideoMetadata } from '@/lib/youtube/client';
 
 const addItemSchema = z.object({
   courseId: z.string().uuid(),
@@ -50,7 +50,17 @@ export async function POST(request: Request) {
     .limit(1);
 
   const nextPos = ((existing?.[0]?.position as number | undefined) ?? 0) + 1;
-  const resolvedTitle = title?.trim() || (await fetchVideoOEmbed(videoId)).title;
+  const hasDuration = typeof durationSec === 'number' && durationSec > 0;
+  let resolvedTitle = title?.trim() ?? '';
+  let resolvedDuration = hasDuration ? durationSec : 0;
+
+  if (!resolvedTitle) {
+    const meta = await fetchVideoMetadata(videoId);
+    resolvedTitle = meta.title;
+    if (!hasDuration) resolvedDuration = meta.durationSec;
+  } else if (!hasDuration) {
+    resolvedDuration = await fetchVideoDurationSeconds(videoId);
+  }
 
   const { data: inserted, error } = await supabase
     .from('course_items')
@@ -59,7 +69,7 @@ export async function POST(request: Request) {
       position: nextPos,
       youtube_video_id: videoId,
       title: resolvedTitle,
-      duration_sec: durationSec ?? 0,
+      duration_sec: resolvedDuration,
       is_available: true,
     })
     .select('*')

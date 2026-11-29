@@ -1,5 +1,6 @@
 import { Link } from '@/lib/i18n/routing';
 import { ProgressBar } from '@/components/ProgressBar';
+import { DropCourseButton } from '@/components/DropCourseButton';
 import { ArrowIcon } from '@/components/Icons';
 import { cardGlow, cardSurface, secondaryButton } from '@/lib/ui';
 import { paceMessage } from '@/lib/activity';
@@ -78,12 +79,17 @@ export function LearningCourseCard({ entry, compact = false, today }: LearningCo
         )}
       </div>
 
-      <div className="mt-auto flex items-center justify-between gap-2 border-t border-line pt-3">
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
         <span className="text-xs text-ink-muted">{LANGUAGE_LABELS[course.language]}</span>
-        <Link href={`/learn/${course.slug}`} className={`${secondaryButton} px-3 py-1.5 text-xs`}>
-          {completed ? 'Review' : 'Continue'}
-          <ArrowIcon className="h-3.5 w-3.5" />
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          {!compact && !completed && progressPct <= 50 && (
+            <DropCourseButton courseId={course.id} progressPct={progressPct} compact />
+          )}
+          <Link href={`/learn/${course.slug}`} className={`${secondaryButton} px-3 py-1.5 text-xs`}>
+            {completed ? 'Review' : 'Continue'}
+            <ArrowIcon className="h-3.5 w-3.5" />
+          </Link>
+        </div>
       </div>
     </article>
   );

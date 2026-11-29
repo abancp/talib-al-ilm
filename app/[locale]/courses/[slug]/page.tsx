@@ -5,6 +5,7 @@ import { PublicNotesPanel } from '@/components/PublicNotesPanel';
 import { PublicNoteCollectionsPanel } from '@/components/PublicNoteCollectionsPanel';
 import { ProgressRing } from '@/components/ProgressRing';
 import { CourseTargetDate } from '@/components/CourseTargetDate';
+import { DropCourseButton } from '@/components/DropCourseButton';
 import { MilestoneToasts } from '@/components/MilestoneToasts';
 import { ArrowIcon } from '@/components/Icons';
 import { primaryButton } from '@/lib/ui';
@@ -12,7 +13,7 @@ import { createClient } from '@/lib/supabase/server';
 import { getCurrentUser } from '@/lib/auth';
 import { getTrackEntries } from '@/lib/learning';
 import { paceMessage, todayInTimezone } from '@/lib/activity';
-import { watchProgressPct } from '@/lib/progress';
+import { courseProgressPct } from '@/lib/progress';
 import { Link } from '@/lib/i18n/routing';
 import {
   FORMAT_LABELS,
@@ -132,9 +133,11 @@ export default async function CourseDetailPage({
   }
 
   const completedSet = new Set(enrollment?.completed_item_ids ?? []);
-  const progressPct = Math.max(
-    course.item_count > 0 ? Math.round((completedSet.size / course.item_count) * 100) : 0,
-    watchProgressPct(items, watchPositions, enrollment?.completed_item_ids ?? []),
+  const progressPct = courseProgressPct(
+    items,
+    watchPositions,
+    enrollment?.completed_item_ids ?? [],
+    course.item_count,
   );
   const today = todayInTimezone(currentUser?.profile?.timezone ?? 'UTC');
   const remainingLessons = Math.max(0, course.item_count - completedSet.size);
@@ -254,6 +257,9 @@ export default async function CourseDetailPage({
                 targetId={course.id}
                 initialSaved={savedCourse}
               />
+            )}
+            {currentUser && enrollment && !enrollment.completed_at && (
+              <DropCourseButton courseId={course.id} progressPct={progressPct} />
             )}
             <Link href={`/report?course=${course.slug}`} className="text-xs text-ink-muted hover:text-ink">
               Report issue

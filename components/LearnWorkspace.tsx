@@ -7,6 +7,10 @@ import { YouTubePlayer, type YouTubePlayerHandle } from '@/components/YouTubePla
 import { NotesPanel } from '@/components/NotesPanel';
 import { FullNotesPanel } from '@/components/FullNotesPanel';
 import { BookmarkButton } from '@/components/BookmarkButton';
+import {
+  CourseCompletionModal,
+  type CompletionStats,
+} from '@/components/CourseCompletionModal';
 import { watchProgressPct } from '@/lib/progress';
 import {
   formatDuration,
@@ -21,6 +25,7 @@ interface LearnWorkspaceProps {
   initialItemId: string;
   initialPositionSec: number;
   initialCompletedIds: string[];
+  initialCompletedAt: string | null;
   initialPositions: Record<string, { last: number; max: number }>;
   savedItemIds: string[];
   userId: string;
@@ -45,6 +50,7 @@ export function LearnWorkspace({
   initialItemId,
   initialPositionSec,
   initialCompletedIds,
+  initialCompletedAt,
   initialPositions,
   savedItemIds,
   userId,
@@ -53,11 +59,13 @@ export function LearnWorkspace({
   const lastPersistedRef = useRef({ itemId: '', at: 0, position: -1 });
   const watchBufferRef = useRef(0);
   const lastWatchFlushRef = useRef(nowMs());
+  const wasCompletedRef = useRef(Boolean(initialCompletedAt));
   const [activeItemId, setActiveItemId] = useState(initialItemId);
   const [startSec, setStartSec] = useState(initialPositionSec);
   const [completedIds, setCompletedIds] = useState<string[]>(initialCompletedIds);
   const [positions, setPositions] = useState(initialPositions);
   const [durationOverrides, setDurationOverrides] = useState<Record<string, number>>({});
+  const [celebrationStats, setCelebrationStats] = useState<CompletionStats | null>(null);
 
   const effectiveItems = items.map((item) => ({
     ...item,
@@ -205,10 +213,78 @@ export function LearnWorkspace({
       });
       if (data) {
         const updated = data as Enrollment;
-        setCompletedIds(updated.completed_item_ids ?? []);
+        const nextIds = updated.completed_item_ids ?? [];
+        setCompletedIds(nextIds);
+
+        const justCompleted =
+          done &&
+          !wasCompletedRef.current &&
+          (Boolean(updated.completed_at) || (items.length > 0 && nextIds.length >= items.length));
+
+        if (justCompleted) {
+          wasCompletedRef.current = true;
+          void flushWatchBuffer();
+
+          const [completedRes, activityRes, courseNotesRes, totalNotesRes] = await Promise.all([
+            supabase
+              .from('enrollments')
+              .select('course_id', { count: 'exact', head: true })
+              .eq('user_id', userId)
+              .not('completed_at', 'is', null),
+            supabase
+              .from('daily_activity')
+              .select('seconds_watched')
+              .eq('user_id', userId),
+            supabase
+              .from('notes')
+              .select('id', { count: 'exact', head: true })
+              .eq('user_id', userId)
+              .eq('course_id', course.id),
+            supabase
+              .from('notes')
+              .select('id', { count: 'exact', head: true })
+              .eq('user_id', userId),
+          ]);
+
+          const totalCoursesCompleted = Math.max(1, completedRes.count ?? 1);
+          const totalSeconds = ((activityRes.data as { seconds_watched: number }[] | null) ?? [])
+            .reduce((sum, row) => sum + (row.seconds_watched ?? 0), 0);
+          const courseDurationSec =
+            course.total_duration_sec > 0
+              ? course.total_duration_sec
+              : items.reduce(
+                  (sum, item) => sum + (durationOverrides[item.id] || item.duration_sec),
+                  0,
+                );
+
+          setCelebrationStats({
+            courseTitle: course.title,
+            courseLanguage: course.language,
+            lessonsCount: items.length || course.item_count,
+            courseDurationSec,
+            courseNotesCount: courseNotesRes.count ?? 0,
+            totalCoursesCompleted,
+            totalHoursWatched: (totalSeconds / 3600).toFixed(1),
+            totalNotesCount: totalNotesRes.count ?? 0,
+            isFirstCourse: totalCoursesCompleted <= 1,
+          });
+        } else if (!done) {
+          wasCompletedRef.current = false;
+        }
       }
     },
-    [course.id],
+    [
+      course.id,
+      course.item_count,
+      course.language,
+      course.title,
+      course.total_duration_sec,
+      durationOverrides,
+      flushWatchBuffer,
+      items,
+      setCelebrationStats,
+      userId,
+    ],
   );
 
   function selectLesson(item: CourseItem) {
@@ -268,8 +344,8 @@ export function LearnWorkspace({
         />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-4 lg:col-span-2">
+      <div className="grid gap-6 lg:grid-cols-12">
+        <div className="space-y-4 lg:col-span-7">
           <YouTubePlayer
             ref={playerRef}
             videoId={activeItem.youtube_video_id}
@@ -286,8 +362,8 @@ export function LearnWorkspace({
             }}
           />
 
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-[var(--radius)] border border-line bg-surface p-4">
-            <div className="space-y-1">
+          <div className="flex flex-col gap-3 rounded-[var(--radius)] border border-line bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0 space-y-1">
               <p className="text-xs text-ink-muted">Lesson {activeItem.position}</p>
               <h2 dir="auto" lang={course.language} className="text-base font-medium text-ink">
                 {activeItem.title}
@@ -299,7 +375,7 @@ export function LearnWorkspace({
               onClick={() => {
                 void setItemProgress(activeItem.id, !isActiveDone);
               }}
-              className={`rounded-lg px-3.5 py-2 text-xs font-medium transition-colors ${
+              className={`w-full shrink-0 rounded-lg px-4 py-2.5 text-xs font-medium transition-colors sm:w-auto sm:py-2 ${
                 isActiveDone
                   ? 'bg-green text-surface'
                   : 'border border-line bg-bg text-ink hover:border-gold'
@@ -324,18 +400,18 @@ export function LearnWorkspace({
                 return (
                   <div
                     key={item.id}
-                    className={`flex items-center gap-2 px-4 py-3 text-sm transition-colors ${
+                    className={`flex items-center gap-2 px-3 py-3 text-sm transition-colors sm:px-4 ${
                       active ? 'bg-bg font-medium' : 'hover:bg-bg/60'
                     }`}
                   >
                     <button
                       type="button"
                       onClick={() => selectLesson(item)}
-                      className="flex min-w-0 flex-1 items-center justify-between gap-3 text-start"
+                      className="flex min-w-0 flex-1 items-center justify-between gap-2 text-start sm:gap-3"
                     >
-                      <div className="flex items-center gap-3">
+                      <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
                         <span
-                          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs ${
+                          className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs ${
                             done
                               ? 'bg-green text-surface'
                               : 'border border-line text-ink-muted'
@@ -343,7 +419,7 @@ export function LearnWorkspace({
                         >
                           {done ? '✓' : item.position}
                         </span>
-                        <span dir="auto" lang={course.language} className="text-ink">
+                        <span dir="auto" lang={course.language} className="line-clamp-2 text-ink">
                           {item.title}
                         </span>
                       </div>
@@ -365,7 +441,7 @@ export function LearnWorkspace({
           </div>
         </div>
 
-        <div>
+        <div className="lg:col-span-5">
           <NotesPanel
             courseId={course.id}
             itemId={activeItem.id}
@@ -378,6 +454,13 @@ export function LearnWorkspace({
           </div>
         </div>
       </div>
+
+      {celebrationStats && (
+        <CourseCompletionModal
+          stats={celebrationStats}
+          onClose={() => setCelebrationStats(null)}
+        />
+      )}
     </div>
   );
 }

@@ -107,3 +107,20 @@ Implementation is organized into **small, verifiable phases**. Each phase should
 - Study groups with shared progress.
 - **Not implementing now:** email, SMS, and push study reminders. No provider or scheduled job is planned.
 - Moderated per-course discussions and public read-only API.
+
+---
+
+## Phase 6: UI/UX Polish, Navigation Speed & Full Responsiveness
+*Goal: Eliminate route navigation lag with instant skeleton loading states and auth/query deduplication, and audit/upgrade every page for clean, responsive UI/UX across mobile, tablet, and large desktop screens.*
+
+- **6.1 Navigation Speed & Auth/Query Optimization**
+  - Wrap `getCurrentUser()` and server `createClient()` in React `cache()` to eliminate duplicate Supabase Auth calls per request.
+  - Optimize `middleware.ts` so Supabase session refresh skips unnecessary auth round-trips when no auth cookie is present.
+  - Add a subtle top navigation progress bar (`NavigationProgress`) for immediate feedback on every `<Link>` click.
+- **6.2 Route-Level Skeleton Loading Screens**
+  - Add `loading.tsx` skeleton screens across all major routes (`/`, `/courses`, `/courses/[slug]`, `/learn/[slug]`, `/me`, `/me/profile`, `/books`, `/books/[slug]`, `/books/[slug]/read`, `/scholars`, `/tracks`, `/tags`, `/admin/*`) with zero layout shift.
+- **6.3 Global Navigation & Responsive Shell**
+  - Upgrade mobile navigation from a small floating dropdown to an accessible, full-height slide-out mobile drawer with backdrop, escape-key close, and active-route highlighting.
+  - Polish sticky header, footer, and max-width container spacing from 320px mobile up to 2xl desktop screens.
+- **6.4 Page-by-Page UI & Responsive Audit**
+  - Audit and refine Home, Catalog (`CatalogFilters`, `CourseCard`), Course Detail, Learn Workspace (`LearnWorkspace`, `NotesPanel`), My Learning & Profile (`ActivityHeatmap`, `ProfileCourseSwitcher`), Book Library & Reader (`BookReader`), Scholars/Tracks/Tags, and Admin (`AdminNav`, `BookManager`, forms/lists) for consistent spacing, clean hierarchy, touch targets, and zero horizontal overflow.

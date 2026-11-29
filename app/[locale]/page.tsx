@@ -5,6 +5,8 @@ import { createClient } from '@/lib/supabase/server';
 import { getContinueLearning, type LearningCourse } from '@/lib/learning';
 import { CourseCard, type CourseCardData } from '@/components/CourseCard';
 import { LearningCourseCard } from '@/components/LearningCourseCard';
+import { ArrowIcon } from '@/components/Icons';
+import { primaryButton, secondaryButton } from '@/lib/ui';
 import type { Course } from '@/lib/types/database';
 
 export default async function HomePage() {
@@ -48,19 +50,23 @@ export default async function HomePage() {
           {tHome('heading')}
         </h1>
         <p className="max-w-2xl text-base text-ink-muted">{tHome('description')}</p>
-        <div className="pt-2">
-          <Link
-            href="/courses"
-            className="inline-flex rounded-lg bg-green px-5 py-2.5 text-sm font-medium text-surface transition-opacity hover:opacity-90"
-          >
+        <div className="flex flex-wrap items-center gap-3 pt-2">
+          <Link href="/courses" className={primaryButton}>
             Browse Courses
+            <ArrowIcon className="h-4 w-4" />
+          </Link>
+          <Link href="/books" className={secondaryButton}>
+            Browse Kitabs
+          </Link>
+          <Link href="/tracks" className={secondaryButton}>
+            Learning Tracks
           </Link>
         </div>
       </section>
 
       {continueLearning.length > 0 && (
         <section className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-en-display text-2xl font-semibold text-ink">Continue Learning</h2>
             <Link href="/me" className="text-sm text-green hover:underline">
               My Learning →
@@ -76,7 +82,7 @@ export default async function HomePage() {
 
       {latestCourses.length > 0 ? (
         <section className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-en-display text-2xl font-semibold text-ink">Latest Courses</h2>
             <Link href="/courses" className="text-sm text-green hover:underline">
               View all →

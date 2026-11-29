@@ -6,9 +6,10 @@ import { dayDifference } from '@/lib/activity';
 import { LearningCourseCard } from '@/components/LearningCourseCard';
 import { ContinueLearningCard } from '@/components/ContinueLearningCard';
 import { CourseTargetDate } from '@/components/CourseTargetDate';
-import { ProgressRing } from '@/components/ProgressRing';
+import { WeeklyProgressCard } from '@/components/WeeklyProgressCard';
+import { ProgressBar } from '@/components/ProgressBar';
 import { EmptyState } from '@/components/EmptyState';
-import { ArrowIcon } from '@/components/Icons';
+import { ArrowIcon, SparkIcon } from '@/components/Icons';
 import { cardGlow, cardSurface, primaryButton, secondaryButton } from '@/lib/ui';
 import { Link } from '@/lib/i18n/routing';
 import type { BookmarkTarget } from '@/lib/types/database';
@@ -133,13 +134,16 @@ export default async function MyLearningPage({
             <strong className="font-medium text-ink">{summary.streak.current}</strong> day streak
           </span>
         </div>
-        <nav aria-label="My learning sections" className="flex flex-wrap gap-2 pt-2">
-          <a href="#in-progress" className={secondaryButton}>In Progress</a>
-          <a href="#completed" className={secondaryButton}>Completed</a>
-          <a href="#bookmarks" className={secondaryButton}>Bookmarks</a>
-          <Link href="/me/profile" className={secondaryButton}>Profile</Link>
-          <Link href="/me/settings" className={secondaryButton}>Settings</Link>
-          <Link href="/me/notes/export" className={secondaryButton}>Export notes</Link>
+        <nav
+          aria-label="My learning sections"
+          className="flex gap-2 overflow-x-auto pb-1 pt-2 sm:flex-wrap sm:overflow-visible sm:pb-0"
+        >
+          <a href="#in-progress" className={`${secondaryButton} shrink-0`}>In Progress</a>
+          <a href="#completed" className={`${secondaryButton} shrink-0`}>Completed</a>
+          <a href="#bookmarks" className={`${secondaryButton} shrink-0`}>Bookmarks</a>
+          <Link href="/me/profile" className={`${secondaryButton} shrink-0`}>Profile</Link>
+          <Link href="/me/settings" className={`${secondaryButton} shrink-0`}>Settings</Link>
+          <Link href="/me/notes/export" className={`${secondaryButton} shrink-0`}>Export notes</Link>
         </nav>
       </section>
 
@@ -159,40 +163,111 @@ export default async function MyLearningPage({
         />
       )}
 
-      <section className="grid gap-5 lg:grid-cols-[auto_minmax(0,1fr)]">
-        <div className={`${cardSurface} ${cardGlow} flex items-center gap-4 p-5`}>
-          <ProgressRing value={summary.weekly.pct} label="Weekly goal progress" size={84} />
-          <div className="space-y-1">
-            <p className="meta-label text-gold">This week</p>
-            <p className="text-sm text-ink">
-              {summary.weekly.target
-                ? `${summary.weekly.current} of ${summary.weekly.target} ${currentUser.profile?.weekly_goal_type ?? 'lessons'}`
-                : 'No weekly goal set'}
-            </p>
-            <p className="text-xs text-ink-muted">
-              {(summary.totals.seconds / 3600).toFixed(1)} hours · {summary.totals.lessons} lessons ·{' '}
-              {summary.streak.current}-day streak
-            </p>
-          </div>
-        </div>
-        <div className={`${cardSurface} ${cardGlow} p-5`}>
-          <p className="meta-label text-gold">Suggested next step</p>
-          <p className="mt-1 text-sm text-ink">
-            {nextSuggested
-              ? `Return to ${nextSuggested.course.title} for a short session.`
-              : 'Keep your streak alive with one lesson or one note today.'}
-          </p>
-          {nextSuggested && (
-            <Link
-              href={`/learn/${nextSuggested.course.slug}`}
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-green hover:text-gold"
-            >
-              Open {nextSuggested.course.title}
-              <ArrowIcon className="h-3.5 w-3.5" />
-            </Link>
-          )}
+      <section className="grid gap-5 lg:grid-cols-2">
+        <WeeklyProgressCard
+          userId={currentUser.userId}
+          current={summary.weekly.current}
+          target={currentUser.profile?.weekly_goal_target ?? null}
+          type={currentUser.profile?.weekly_goal_type ?? null}
+          pct={summary.weekly.pct}
+          totalSeconds={summary.totals.seconds}
+          totalLessons={summary.totals.lessons}
+          streakCurrent={summary.streak.current}
+        />
+
+        <div className={`${cardSurface} ${cardGlow} flex flex-col justify-between gap-4 p-5`}>
+          {(() => {
+            const spotlight = idleEntry ?? nextSuggested;
+            if (spotlight) {
+              const isIdle = Boolean(idleEntry && idleEntry.course.id === spotlight.course.id);
+              const left = Math.max(0, spotlight.course.item_count - spotlight.completedCount);
+              return (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="meta-label text-gold">Suggested next step</p>
+                    <span className="inline-flex items-center gap-1 rounded-full border border-line bg-bg/70 px-2.5 py-0.5 text-[11px] text-ink-muted">
+                      <SparkIcon className="h-3 w-3 text-gold" />
+                      {isIdle ? 'Pick back up' : 'Second track'}
+                    </span>
+                  </div>
+                  <div className="space-y-1">
+                    <h2 dir="auto" className="font-en-display text-lg font-semibold text-ink">
+                      {spotlight.course.title}
+                    </h2>
+                    <p className="text-xs text-ink-muted">
+                      {isIdle
+                        ? `Untouched for over a week · ${left} lesson${left === 1 ? '' : 's'} left`
+                        : `${spotlight.progressPct}% done · ${left} lesson${left === 1 ? '' : 's'} remaining`}
+                    </p>
+                  </div>
+                  <ProgressBar
+                    value={spotlight.progressPct}
+                    label={`${spotlight.course.title} progress`}
+                  />
+                  <div>
+                    <Link
+                      href={`/learn/${spotlight.course.slug}`}
+                      className={`${secondaryButton} px-3.5 py-1.5 text-xs`}
+                    >
+                      {isIdle ? 'Resume course' : 'Continue course'}
+                      <ArrowIcon className="h-3.5 w-3.5" />
+                    </Link>
+                  </div>
+                </div>
+              );
+            }
+
+            if (continueEntry) {
+              const left = Math.max(
+                0,
+                continueEntry.course.item_count - continueEntry.completedCount,
+              );
+              return (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="meta-label text-gold">Suggested next step</p>
+                    <span className="inline-flex items-center gap-1 rounded-full border border-line bg-bg/70 px-2.5 py-0.5 text-[11px] text-ink-muted">
+                      <SparkIcon className="h-3 w-3 text-gold" />
+                      Daily habit
+                    </span>
+                  </div>
+                  <p className="text-sm font-medium text-ink">
+                    {nextItemTitle
+                      ? `Watch "${nextItemTitle}" and jot down one takeaway.`
+                      : 'Keep your streak alive with one short lesson or review note today.'}
+                  </p>
+                  <p className="text-xs text-ink-muted">
+                    {left} lesson{left === 1 ? '' : 's'} remaining in{' '}
+                    <span dir="auto" className="text-ink">
+                      {continueEntry.course.title}
+                    </span>
+                    .
+                  </p>
+                </div>
+              );
+            }
+
+            return (
+              <div className="space-y-3">
+                <p className="meta-label text-gold">Suggested next step</p>
+                <p className="text-sm text-ink">
+                  Choose a structured course or learning track to begin your study routine.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Link href="/courses" className={`${primaryButton} px-3.5 py-1.5 text-xs`}>
+                    Browse Courses
+                    <ArrowIcon className="h-3.5 w-3.5" />
+                  </Link>
+                  <Link href="/tracks" className={`${secondaryButton} px-3.5 py-1.5 text-xs`}>
+                    Learning Tracks
+                  </Link>
+                </div>
+              </div>
+            );
+          })()}
+
           {continueEntry && (
-            <div className="mt-3 border-t border-line pt-3">
+            <div className="border-t border-line pt-3">
               <CourseTargetDate
                 courseId={continueEntry.course.id}
                 initialDate={continueEntry.enrollment.target_date}

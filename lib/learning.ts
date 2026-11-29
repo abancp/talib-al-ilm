@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { watchProgressPct } from './progress';
+import { courseProgressPct } from './progress';
 import {
   LEVEL_RANK,
   type Course,
@@ -112,14 +112,12 @@ export async function getLearningCourses(
     if (!course) return [];
 
     const completedCount = Math.min(enrollment.completed_item_ids.length, course.item_count);
-    const completedPct =
-      course.item_count > 0 ? Math.round((completedCount / course.item_count) * 100) : 0;
-    const watchedPct = watchProgressPct(
+    const progressPct = courseProgressPct(
       durationByCourse.get(course.id) ?? [],
       progressByCourse.get(course.id) ?? [],
       enrollment.completed_item_ids,
+      course.item_count,
     );
-    const rawPct = Math.max(completedPct, watchedPct);
 
     return [
       {
@@ -127,7 +125,7 @@ export async function getLearningCourses(
         enrollment,
         subjectName: subjectMap.get(course.subject_id) ?? null,
         completedCount,
-        progressPct: Math.max(0, Math.min(100, rawPct)),
+        progressPct,
         lastItemTitle: enrollment.last_item_id
           ? (itemTitleMap.get(enrollment.last_item_id) ?? null)
           : null,
@@ -238,20 +236,18 @@ export async function getTrackEntries(
     .map((trackCourse) => {
       const course = courseMap.get(trackCourse.course_id)!;
       const enrollment = enrollmentMap.get(trackCourse.course_id);
-      const completedCount = Math.min(enrollment?.completed_item_ids.length ?? 0, course.item_count);
-      const completedPct =
-        course.item_count > 0 ? Math.round((completedCount / course.item_count) * 100) : 0;
-      const watchedPct = watchProgressPct(
+      const progressPct = courseProgressPct(
         durationByCourse.get(course.id) ?? [],
         progressByCourse.get(course.id) ?? [],
         enrollment?.completed_item_ids ?? [],
+        course.item_count,
       );
 
       return {
         trackCourse,
         course,
         completed: Boolean(enrollment?.completed_at),
-        progressPct: Math.max(completedPct, watchedPct),
+        progressPct,
       };
     })
     .sort((a, b) => {
@@ -339,7 +335,12 @@ export async function getTrackSummaries(
       subjectName: track.subject_id ? (subjectMap.get(track.subject_id) ?? null) : null,
       courseCount: entries.length,
       completedCount,
-      progressPct: entries.length > 0 ? Math.round((completedCount / entries.length) * 100) : 0,
+      progressPct:
+        entries.length === 0
+          ? 0
+          : completedCount >= entries.length
+            ? 100
+            : Math.min(99, Math.floor((completedCount / entries.length) * 100)),
       nextCourseSlug: nextEntry ? (courseMap.get(nextEntry.course_id)?.slug ?? null) : null,
     };
   });

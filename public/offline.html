@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#1f4d3a" />
+    <title>Offline — Talab al-Ilm</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+      }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        padding: 1.5rem;
+        font-family: system-ui, -apple-system, sans-serif;
+        background: #f6f3ec;
+        color: #1b2a22;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          background: #090a0a;
+          color: #efece4;
+        }
+        .card {
+          background: #121414;
+          border-color: #232625;
+        }
+      }
+      .card {
+        max-width: 26rem;
+        width: 100%;
+        background: #fffdf8;
+        border: 1px solid #e4ddcc;
+        border-radius: 14px;
+        padding: 1.75rem;
+        text-align: center;
+      }
+      h1 {
+        margin: 0 0 0.5rem;
+        font-size: 1.25rem;
+      }
+      p {
+        margin: 0 0 1.25rem;
+        font-size: 0.925rem;
+        opacity: 0.8;
+        line-height: 1.5;
+      }
+      button {
+        appearance: none;
+        border: 0;
+        border-radius: 999px;
+        background: #1f4d3a;
+        color: #fffdf8;
+        padding: 0.65rem 1.25rem;
+        font-size: 0.875rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <h1>You are offline</h1>
+      <p>
+        Talab al-Ilm needs an internet connection to load courses and stream lessons.
+        Reconnect and try again.
+      </p>
+      <button type="button" onclick="window.location.reload()">Try again</button>
+    </main>
+  </body>
+</html>

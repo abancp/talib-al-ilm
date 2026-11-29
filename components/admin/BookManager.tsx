@@ -2,16 +2,20 @@
 
 import { useState } from 'react';
 import { BookCover } from '@/components/BookCover';
-import { PdfIcon } from '@/components/Icons';
+import { CloseIcon, PdfIcon } from '@/components/Icons';
+import { MultiSelectDropdown } from '@/components/admin/MultiSelectDropdown';
 import { useRouter } from '@/lib/i18n/routing';
 import { createClient } from '@/lib/supabase/client';
 import { cardGlow, cardSurface, primaryButton, secondaryButton } from '@/lib/ui';
-import type {
-  Book,
-  BookAuthorLink,
-  BookExplanationLink,
-  Scholar,
-  Subject,
+import {
+  BOOK_PDF_LANGUAGES,
+  formatBookPdfLanguage,
+  type Book,
+  type BookAuthorLink,
+  type BookExplanationLink,
+  type BookPdf,
+  type Scholar,
+  type Subject,
 } from '@/lib/types/database';
 
 interface BookManagerProps {
@@ -20,6 +24,14 @@ interface BookManagerProps {
   scholars: Pick<Scholar, 'id' | 'name_en'>[];
   authorLinks: BookAuthorLink[];
   explanationLinks: BookExplanationLink[];
+  bookPdfs: BookPdf[];
+}
+
+interface PdfDraft {
+  key: string;
+  language: string;
+  label: string;
+  pdfUrl: string;
 }
 
 interface FormState {
@@ -32,17 +44,12 @@ interface FormState {
   originalLanguage: string;
   subjectId: string;
   description: string;
-  pdfUrl: string;
+  pdfs: PdfDraft[];
   thumbnailUrl: string;
   authorIds: string[];
   translatorIds: string[];
   explanationIds: string[];
   sourceIds: string[];
-}
-
-interface Option {
-  id: string;
-  name: string;
 }
 
 const inputClass =
@@ -51,6 +58,15 @@ const inputClass =
 function newId() {
   if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return crypto.randomUUID();
   return `book-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+function newPdfRow(language = 'ar', pdfUrl = '', label = ''): PdfDraft {
+  return {
+    key: newId(),
+    language,
+    label,
+    pdfUrl,
+  };
 }
 
 function blankForm(): FormState {
@@ -64,7 +80,7 @@ function blankForm(): FormState {
     originalLanguage: 'ar',
     subjectId: '',
     description: '',
-    pdfUrl: '',
+    pdfs: [],
     thumbnailUrl: '',
     authorIds: [],
     translatorIds: [],
@@ -73,61 +89,13 @@ function blankForm(): FormState {
   };
 }
 
-function SelectionList({
-  label,
-  options,
-  selected,
-  onChange,
-  help,
-}: {
-  label: string;
-  options: Option[];
-  selected: string[];
-  onChange: (ids: string[]) => void;
-  help?: string;
-}) {
-  return (
-    <fieldset className="space-y-1">
-      <legend className="text-xs font-medium text-ink">{label}</legend>
-      {help && <p className="text-[11px] text-ink-muted">{help}</p>}
-      <div className="max-h-36 space-y-1 overflow-y-auto rounded-lg border border-line bg-bg p-2 themed-scrollbar">
-        {options.length === 0 ? (
-          <p className="text-xs text-ink-muted">No options yet.</p>
-        ) : (
-          options.map((option) => (
-            <label
-              key={option.id}
-              className="flex cursor-pointer items-center gap-2 rounded px-1 py-0.5 text-xs text-ink"
-            >
-              <input
-                type="checkbox"
-                checked={selected.includes(option.id)}
-                onChange={() =>
-                  onChange(
-                    selected.includes(option.id)
-                      ? selected.filter((id) => id !== option.id)
-                      : [...selected, option.id],
-                  )
-                }
-                className="accent-green"
-              />
-              <span dir="auto" className="truncate">
-                {option.name}
-              </span>
-            </label>
-          ))
-        )}
-      </div>
-    </fieldset>
-  );
-}
-
 export function BookManager({
   books,
   subjects,
   scholars,
   authorLinks,
   explanationLinks,
+  bookPdfs,
 }: BookManagerProps) {
   const router = useRouter();
   const [form, setForm] = useState<FormState | null>(null);
@@ -142,6 +110,33 @@ export function BookManager({
 
   function update<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((previous) => (previous ? { ...previous, [key]: value } : previous));
+  }
+
+  function addPdfRow() {
+    setForm((previous) =>
+      previous
+        ? { ...previous, pdfs: [...previous.pdfs, newPdfRow(previous.originalLanguage || 'ar')] }
+        : previous,
+    );
+  }
+
+  function updatePdfRow(key: string, patch: Partial<Omit<PdfDraft, 'key'>>) {
+    setForm((previous) =>
+      previous
+        ? {
+            ...previous,
+            pdfs: previous.pdfs.map((row) => (row.key === key ? { ...row, ...patch } : row)),
+          }
+        : previous,
+    );
+  }
+
+  function removePdfRow(key: string) {
+    setForm((previous) =>
+      previous
+        ? { ...previous, pdfs: previous.pdfs.filter((row) => row.key !== key) }
+        : previous,
+    );
   }
 
   function openCreate() {
@@ -166,6 +161,16 @@ export function BookManager({
       .filter((link) => link.explanation_book_id === book.id)
       .map((link) => link.source_book_id);
 
+    const existingPdfs = bookPdfs
+      .filter((pdf) => pdf.book_id === book.id)
+      .map((pdf) => newPdfRow(pdf.language, pdf.pdf_url, pdf.label ?? ''));
+    const fallbackPdfs =
+      existingPdfs.length > 0
+        ? existingPdfs
+        : book.pdf_url
+          ? [newPdfRow(book.original_language || 'ar', book.pdf_url, '')]
+          : [];
+
     setForm({
       id: book.id,
       titleEn: book.title_en,
@@ -176,7 +181,7 @@ export function BookManager({
       originalLanguage: book.original_language,
       subjectId: book.subject_id ?? '',
       description: book.description ?? '',
-      pdfUrl: book.pdf_url ?? '',
+      pdfs: fallbackPdfs,
       thumbnailUrl: book.thumbnail_url ?? '',
       authorIds: authors,
       translatorIds: translators,
@@ -206,7 +211,14 @@ export function BookManager({
     const { error: uploadError } = await supabase.storage
       .from('book-thumbnails')
       .upload(path, file, { upsert: true, contentType: file.type });
-    if (uploadError) throw uploadError;
+    if (uploadError) {
+      if (/bucket not found/i.test(uploadError.message)) {
+        throw new Error(
+          'Storage bucket "book-thumbnails" not found. Run supabase/migrations/0013_book_library.sql in your Supabase SQL Editor.',
+        );
+      }
+      throw uploadError;
+    }
 
     return supabase.storage.from('book-thumbnails').getPublicUrl(path).data.publicUrl;
   }
@@ -219,10 +231,23 @@ export function BookManager({
 
     try {
       const thumbnailUrl = (await uploadThumbnail(form.id)) ?? form.thumbnailUrl;
+      const cleanedPdfs = form.pdfs
+        .filter((row) => row.pdfUrl.trim().length > 0)
+        .map((row) => ({
+          language: row.language.trim() || 'ar',
+          label: row.label.trim() || null,
+          pdfUrl: row.pdfUrl.trim(),
+        }));
+
       const response = await fetch('/api/admin/books', {
         method: editing ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, thumbnailUrl }),
+        body: JSON.stringify({
+          ...form,
+          pdfUrl: cleanedPdfs[0]?.pdfUrl ?? null,
+          pdfs: cleanedPdfs,
+          thumbnailUrl,
+        }),
       });
       const result = (await response.json()) as { error?: string };
       if (!response.ok) throw new Error(result.error ?? 'Could not save book.');
@@ -346,6 +371,15 @@ export function BookManager({
                 ))}
               </select>
             </label>
+            <label className="space-y-1 text-xs font-medium text-ink">
+              Thumbnail image
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+                className={inputClass}
+              />
+            </label>
             <label className="space-y-1 text-xs font-medium text-ink sm:col-span-2 lg:col-span-3">
               Description
               <textarea
@@ -356,27 +390,71 @@ export function BookManager({
                 className={inputClass}
               />
             </label>
-            <label className="space-y-1 text-xs font-medium text-ink sm:col-span-2">
-              Public Google Drive PDF link
-              <div className="flex items-center gap-2">
-                <PdfIcon className="h-4 w-4 shrink-0 text-gold" />
-                <input
-                  value={form.pdfUrl}
-                  onChange={(event) => update('pdfUrl', event.target.value)}
-                  placeholder="https://drive.google.com/file/d/.../view"
-                  className={inputClass}
-                />
+          </div>
+
+          <div className="space-y-3 rounded-xl border border-line bg-bg/50 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-xs font-semibold text-ink">PDF Editions (Multiple Languages)</h3>
+                <p className="text-[11px] text-ink-muted">
+                  Add public Google Drive PDF links for Arabic, Malayalam, English, or other editions.
+                </p>
               </div>
-            </label>
-            <label className="space-y-1 text-xs font-medium text-ink">
-              Thumbnail image
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-                className={inputClass}
-              />
-            </label>
+              <button type="button" onClick={addPdfRow} className={`${secondaryButton} px-3 py-1.5 text-xs`}>
+                + Add PDF
+              </button>
+            </div>
+
+            {form.pdfs.length === 0 ? (
+              <p className="text-xs text-ink-muted">No PDFs linked yet. Click &ldquo;+ Add PDF&rdquo; to attach one.</p>
+            ) : (
+              <div className="space-y-2.5">
+                {form.pdfs.map((row, idx) => (
+                  <div
+                    key={row.key}
+                    className="grid gap-2 rounded-lg border border-line bg-surface p-3 sm:grid-cols-[8.5rem_10rem_minmax(0,1fr)_auto] sm:items-center"
+                  >
+                    <select
+                      aria-label={`PDF ${idx + 1} language`}
+                      value={row.language}
+                      onChange={(event) => updatePdfRow(row.key, { language: event.target.value })}
+                      className={inputClass}
+                    >
+                      {BOOK_PDF_LANGUAGES.map((lang) => (
+                        <option key={lang.code} value={lang.code}>
+                          {lang.label}
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      aria-label={`PDF ${idx + 1} edition label`}
+                      value={row.label}
+                      onChange={(event) => updatePdfRow(row.key, { label: event.target.value })}
+                      placeholder="Label (optional)"
+                      className={inputClass}
+                    />
+                    <div className="flex items-center gap-2">
+                      <PdfIcon className="h-4 w-4 shrink-0 text-gold" />
+                      <input
+                        aria-label={`PDF ${idx + 1} Google Drive URL`}
+                        value={row.pdfUrl}
+                        onChange={(event) => updatePdfRow(row.key, { pdfUrl: event.target.value })}
+                        placeholder="https://drive.google.com/file/d/.../view"
+                        className={inputClass}
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => removePdfRow(row.key)}
+                      aria-label="Remove PDF"
+                      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-line text-ink-muted hover:border-red-400/60 hover:text-red-600"
+                    >
+                      <CloseIcon className="h-4 w-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           {form.thumbnailUrl && (
@@ -385,31 +463,35 @@ export function BookManager({
             </div>
           )}
 
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <SelectionList
+          <div className="grid gap-4 sm:grid-cols-2">
+            <MultiSelectDropdown
               label="Authors"
               options={scholarOptions}
               selected={form.authorIds}
               onChange={(ids) => update('authorIds', ids)}
+              placeholder="Select authors…"
             />
-            <SelectionList
+            <MultiSelectDropdown
               label="Translators"
               options={scholarOptions}
               selected={form.translatorIds}
               onChange={(ids) => update('translatorIds', ids)}
+              placeholder="Select translators…"
             />
-            <SelectionList
+            <MultiSelectDropdown
               label="Explanation books"
               options={bookOptions.filter((option) => option.id !== form.id)}
               selected={form.explanationIds}
               onChange={(ids) => update('explanationIds', ids)}
+              placeholder="Select sharh books…"
               help="Sharhs that explain this kitab."
             />
-            <SelectionList
+            <MultiSelectDropdown
               label="Explains these kitabs"
               options={bookOptions.filter((option) => option.id !== form.id)}
               selected={form.sourceIds}
               onChange={(ids) => update('sourceIds', ids)}
+              placeholder="Select source kitabs…"
               help="Source texts this book explains."
             />
           </div>
@@ -433,40 +515,48 @@ export function BookManager({
       )}
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {books.map((book) => (
-          <article key={book.id} className={`${cardSurface} flex flex-col gap-3 p-4`}>
-            <div className="flex gap-3">
-              <div className="w-20 shrink-0">
-                <BookCover src={book.thumbnail_url} title={book.title_en} />
+        {books.map((book) => {
+          const pdfs = bookPdfs.filter((p) => p.book_id === book.id);
+          const pdfCount = pdfs.length > 0 ? pdfs.length : book.pdf_url ? 1 : 0;
+          return (
+            <article key={book.id} className={`${cardSurface} flex flex-col gap-3 p-4`}>
+              <div className="flex gap-3">
+                <div className="w-20 shrink-0">
+                  <BookCover src={book.thumbnail_url} title={book.title_en} />
+                </div>
+                <div className="min-w-0 flex-1 space-y-1">
+                  <p dir="auto" className="truncate font-en-display text-sm font-semibold text-ink">
+                    {book.title_en}
+                  </p>
+                  <p className="text-[11px] text-ink-muted">{book.slug}</p>
+                  {pdfCount > 0 && (
+                    <span className="inline-flex items-center gap-1 text-[11px] text-green">
+                      <PdfIcon className="h-3 w-3" />
+                      {pdfs.length > 1
+                        ? `${pdfs.length} PDFs (${pdfs.map((p) => formatBookPdfLanguage(p.language)).join(', ')})`
+                        : pdfs.length === 1
+                          ? `${formatBookPdfLanguage(pdfs[0].language)} PDF`
+                          : 'PDF linked'}
+                    </span>
+                  )}
+                </div>
               </div>
-              <div className="min-w-0 flex-1 space-y-1">
-                <p dir="auto" className="truncate font-en-display text-sm font-semibold text-ink">
-                  {book.title_en}
-                </p>
-                <p className="text-[11px] text-ink-muted">{book.slug}</p>
-                {book.pdf_url && (
-                  <span className="inline-flex items-center gap-1 text-[11px] text-green">
-                    <PdfIcon className="h-3 w-3" />
-                    PDF linked
-                  </span>
-                )}
+              <div className="mt-auto flex flex-wrap gap-2">
+                <button type="button" onClick={() => openEdit(book)} className={secondaryButton}>
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void remove(book)}
+                  disabled={saving}
+                  className="rounded-full border border-line px-4 py-2 text-sm text-ink-muted hover:border-gold/60 hover:text-ink disabled:opacity-60"
+                >
+                  Delete
+                </button>
               </div>
-            </div>
-            <div className="mt-auto flex flex-wrap gap-2">
-              <button type="button" onClick={() => openEdit(book)} className={secondaryButton}>
-                Edit
-              </button>
-              <button
-                type="button"
-                onClick={() => void remove(book)}
-                disabled={saving}
-                className="rounded-full border border-line px-4 py-2 text-sm text-ink-muted hover:border-gold/60 hover:text-ink disabled:opacity-60"
-              >
-                Delete
-              </button>
-            </div>
-          </article>
-        ))}
+            </article>
+          );
+        })}
       </div>
     </div>
   );

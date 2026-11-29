@@ -21,13 +21,19 @@ export default async function BooksPage({
   const { subject: subjectFilter } = await searchParams;
   const supabase = await createClient();
 
-  const [booksRes, subjectsRes, coursesRes, authorsRes, scholarsRes] = await Promise.all([
+  const [booksRes, subjectsRes, coursesRes, authorsRes, scholarsRes, pdfsRes] = await Promise.all([
     supabase.from('books').select('*').order('title_en'),
     supabase.from('subjects').select('id, name_en').order('name_en'),
     supabase.from('courses').select('id, book_id').eq('status', 'published'),
     supabase.from('book_authors').select('book_id, scholar_id, role'),
     supabase.from('scholars').select('id, name_en'),
+    supabase.from('book_pdfs').select('book_id, language'),
   ]);
+
+  const pdfCountMap = new Map<string, number>();
+  for (const row of (pdfsRes.error ? [] : (pdfsRes.data as { book_id: string }[] | null)) ?? []) {
+    pdfCountMap.set(row.book_id, (pdfCountMap.get(row.book_id) ?? 0) + 1);
+  }
 
   const books = (booksRes.data as Book[] | null) ?? [];
   const subjects = (subjectsRes.data as Pick<Subject, 'id' | 'name_en'>[] | null) ?? [];
@@ -64,10 +70,13 @@ export default async function BooksPage({
       </div>
 
       {subjects.length > 0 && (
-        <nav aria-label="Filter by subject" className="flex flex-wrap gap-2">
+        <nav
+          aria-label="Filter by subject"
+          className="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
+        >
           <Link
             href="/books"
-            className={`rounded-full border px-3 py-1.5 text-xs ${
+            className={`shrink-0 rounded-full border px-3 py-1.5 text-xs ${
               subjectFilter ? 'border-line text-ink-muted hover:text-ink' : 'border-gold bg-gold/15 text-gold'
             }`}
           >
@@ -77,7 +86,7 @@ export default async function BooksPage({
             <Link
               key={subject.id}
               href={`/books?subject=${subject.id}`}
-              className={`rounded-full border px-3 py-1.5 text-xs ${
+              className={`shrink-0 rounded-full border px-3 py-1.5 text-xs ${
                 subjectFilter === subject.id
                   ? 'border-gold bg-gold/15 text-gold'
                   : 'border-line text-ink-muted hover:text-ink'
@@ -101,6 +110,7 @@ export default async function BooksPage({
             const subjectLabel = subjects.find((subject) => subject.id === book.subject_id)?.name_en;
             const names = authorMap.get(book.id) ?? [];
             const preview = drivePreviewUrl(book.pdf_url);
+            const pdfCount = pdfCountMap.get(book.id) ?? (preview ? 1 : 0);
 
             return (
               <article key={book.id} className={`${cardSurface} flex flex-col gap-4 p-4`}>
@@ -111,10 +121,10 @@ export default async function BooksPage({
                   <div className="min-w-0 flex-1 space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="meta-label text-gold">{subjectLabel ?? 'Kitab'}</span>
-                      {preview && (
+                      {pdfCount > 0 && (
                         <span className="inline-flex items-center gap-1 rounded-full border border-green/40 px-2 py-0.5 text-[10px] text-green">
                           <PdfIcon className="h-3 w-3" />
-                          PDF
+                          {pdfCount > 1 ? `${pdfCount} PDFs` : 'PDF'}
                         </span>
                       )}
                     </div>

@@ -62,7 +62,7 @@ export function ContinueLearningCard({
           </p>
         </div>
 
-        <Link href={href} className={primaryButton}>
+        <Link href={href} className={`${primaryButton} w-full shrink-0 sm:w-auto`}>
           Resume
           <ArrowIcon className="h-4 w-4" />
         </Link>

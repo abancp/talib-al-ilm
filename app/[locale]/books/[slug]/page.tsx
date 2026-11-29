@@ -10,7 +10,9 @@ import { driveOpenUrl, drivePreviewUrl } from '@/lib/book-library';
 import { cardGlow, cardSurface } from '@/lib/ui';
 import {
   FORMAT_LABELS,
+  formatBookPdfLanguage,
   type Book,
+  type BookPdf,
   type CourseFormat,
 } from '@/lib/types/database';
 
@@ -57,9 +59,32 @@ export default async function BookDetailPage({
   const book = bookData as Book | null;
   if (!book) notFound();
 
-  const library = await getBookLibrary(supabase, book);
-  const preview = drivePreviewUrl(book.pdf_url);
-  const openUrl = driveOpenUrl(book.pdf_url);
+  const [library, pdfsRes] = await Promise.all([
+    getBookLibrary(supabase, book),
+    supabase.from('book_pdfs').select('*').eq('book_id', book.id).order('position'),
+  ]);
+  const rawPdfs = pdfsRes.error ? [] : ((pdfsRes.data as BookPdf[] | null) ?? []);
+  const pdfEditions = rawPdfs
+    .map((pdf) => ({
+      id: pdf.id,
+      language: pdf.language,
+      label: pdf.label,
+      preview: drivePreviewUrl(pdf.pdf_url),
+      openUrl: driveOpenUrl(pdf.pdf_url),
+    }))
+    .filter((item): item is typeof item & { preview: string } => Boolean(item.preview));
+
+  const fallbackPreview = drivePreviewUrl(book.pdf_url);
+  const fallbackOpenUrl = driveOpenUrl(book.pdf_url);
+  if (pdfEditions.length === 0 && fallbackPreview) {
+    pdfEditions.push({
+      id: 'default',
+      language: book.original_language || 'ar',
+      label: null,
+      preview: fallbackPreview,
+      openUrl: fallbackOpenUrl,
+    });
+  }
 
   const groups = FORMAT_ORDER.map((format) => ({
     format,
@@ -123,26 +148,47 @@ export default async function BookDetailPage({
               </span>
             </div>
 
-            {preview && (
-              <div className="flex flex-wrap items-center gap-3">
-                <Link
-                  href={`/books/${book.slug}/read`}
-                  className="inline-flex items-center gap-2 rounded-full bg-green px-4 py-2 text-sm font-medium text-surface hover:bg-green/90"
-                >
-                  <BookIcon className="h-4 w-4" />
-                  Read kitab
-                </Link>
-                {openUrl && (
-                  <a
-                    href={openUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 text-sm text-green hover:underline"
-                  >
-                    <ExternalLinkIcon className="h-4 w-4" />
-                    Open in Google Drive
-                  </a>
+            {pdfEditions.length > 0 && (
+              <div className="space-y-2.5">
+                {pdfEditions.length > 1 && (
+                  <p className="text-xs font-medium text-ink-muted">
+                    Available PDF editions ({pdfEditions.length})
+                  </p>
                 )}
+                <div className="flex flex-wrap items-center gap-3">
+                  {pdfEditions.map((edition) => {
+                    const langName = formatBookPdfLanguage(edition.language);
+                    const href =
+                      edition.id === 'default'
+                        ? `/books/${book.slug}/read`
+                        : `/books/${book.slug}/read?pdf=${edition.id}`;
+                    return (
+                      <div key={edition.id} className="flex flex-wrap items-center gap-2">
+                        <Link
+                          href={href}
+                          className="inline-flex items-center gap-2 rounded-full bg-green px-4 py-2 text-sm font-medium text-surface hover:bg-green/90"
+                        >
+                          <BookIcon className="h-4 w-4" />
+                          <span>
+                            {pdfEditions.length > 1 ? `Read ${langName}` : 'Read kitab'}
+                            {edition.label ? ` · ${edition.label}` : ''}
+                          </span>
+                        </Link>
+                        {edition.openUrl && pdfEditions.length === 1 && (
+                          <a
+                            href={edition.openUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-2 text-sm text-green hover:underline"
+                          >
+                            <ExternalLinkIcon className="h-4 w-4" />
+                            Open in Google Drive
+                          </a>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             )}
           </div>

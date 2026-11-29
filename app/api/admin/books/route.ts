@@ -6,6 +6,17 @@ import { slugify, slugWithSuffix } from '@/lib/slug';
 import { createClient } from '@/lib/supabase/server';
 import type { BookAuthorRole } from '@/lib/types/database';
 
+const pdfEntrySchema = z.object({
+  language: z.string().trim().min(1).max(30),
+  label: z.string().trim().max(120).nullable().optional(),
+  pdfUrl: z
+    .string()
+    .trim()
+    .min(1)
+    .max(2000)
+    .refine((value) => isDriveLink(value), 'Use a public Google Drive file link.'),
+});
+
 const bookSchema = z.object({
   id: z.string().uuid().optional(),
   titleEn: z.string().trim().min(1).max(160),
@@ -23,6 +34,7 @@ const bookSchema = z.object({
     .nullable()
     .optional()
     .refine((value) => !value || isDriveLink(value), 'Use a public Google Drive file link.'),
+  pdfs: z.array(pdfEntrySchema).max(20).optional(),
   thumbnailUrl: z
     .string()
     .trim()
@@ -58,6 +70,7 @@ async function requireCurator() {
 }
 
 function bookRecord(input: BookInput) {
+  const primaryPdf = input.pdfs?.[0]?.pdfUrl ?? input.pdfUrl;
   return {
     slug: input.slug?.trim() ? slugify(input.slug) : slugWithSuffix(input.titleEn),
     title_en: input.titleEn,
@@ -67,7 +80,7 @@ function bookRecord(input: BookInput) {
     original_language: clean(input.originalLanguage) || 'ar',
     subject_id: input.subjectId ?? null,
     description: clean(input.description),
-    pdf_url: clean(input.pdfUrl),
+    pdf_url: clean(primaryPdf),
     thumbnail_url: clean(input.thumbnailUrl),
   };
 }
@@ -101,6 +114,9 @@ export async function POST(request: Request) {
   const explanationError = await replaceExplanations(supabase, id, parsed.data);
   if (explanationError) return NextResponse.json({ error: explanationError }, { status: 400 });
 
+  const pdfError = await replacePdfs(supabase, id, parsed.data);
+  if (pdfError) return NextResponse.json({ error: pdfError }, { status: 400 });
+
   return NextResponse.json({ id });
 }
 
@@ -124,6 +140,9 @@ export async function PATCH(request: Request) {
 
   const explanationError = await replaceExplanations(supabase, parsed.data.id, parsed.data);
   if (explanationError) return NextResponse.json({ error: explanationError }, { status: 400 });
+
+  const pdfError = await replacePdfs(supabase, parsed.data.id, parsed.data);
+  if (pdfError) return NextResponse.json({ error: pdfError }, { status: 400 });
 
   return NextResponse.json({ id: parsed.data.id });
 }
@@ -205,5 +224,35 @@ async function replaceExplanations(
   if (rows.length === 0) return null;
 
   const { error } = await supabase.from('book_explanations').insert(rows);
+  return error?.message ?? null;
+}
+
+async function replacePdfs(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  bookId: string,
+  input: BookInput,
+): Promise<string | null> {
+  if (!input.pdfs) return null;
+
+  const { error: deleteError } = await supabase.from('book_pdfs').delete().eq('book_id', bookId);
+  if (deleteError) {
+    // Allow saving single legacy pdf_url if 0014_book_pdfs.sql has not been applied yet.
+    if (input.pdfs.length <= 1 && /book_pdfs/i.test(deleteError.message)) {
+      return null;
+    }
+    return deleteError.message;
+  }
+
+  if (input.pdfs.length === 0) return null;
+
+  const rows = input.pdfs.map((pdf, position) => ({
+    book_id: bookId,
+    language: pdf.language.trim(),
+    label: clean(pdf.label),
+    pdf_url: pdf.pdfUrl.trim(),
+    position,
+  }));
+
+  const { error } = await supabase.from('book_pdfs').insert(rows);
   return error?.message ?? null;
 }

@@ -100,6 +100,7 @@ export default async function LearnCoursePage({
       initialItemId={initialItemId}
       initialPositionSec={initialPositionSec}
       initialCompletedIds={enrollment?.completed_item_ids ?? []}
+      initialCompletedAt={enrollment?.completed_at ?? null}
       initialPositions={initialPositions}
       savedItemIds={savedItemIds}
       userId={currentUser.userId}
