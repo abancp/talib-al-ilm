@@ -1,12 +1,13 @@
+import { cache } from 'react';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import type { Profile } from '@/lib/types/database';
 
-export async function getCurrentUser(): Promise<{
+export const getCurrentUser = cache(async (): Promise<{
   userId: string;
   email: string | undefined;
   profile: Profile | null;
-} | null> {
+} | null> => {
   try {
     const supabase = await createClient();
     const {
@@ -29,7 +30,7 @@ export async function getCurrentUser(): Promise<{
   } catch {
     return null;
   }
-}
+});
 
 export async function requireUser(locale = 'en') {
   const current = await getCurrentUser();

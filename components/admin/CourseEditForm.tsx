@@ -38,6 +38,9 @@ export function CourseEditForm({ course, subjects, scholars, books }: CourseEdit
 
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteText, setDeleteText] = useState('');
+  const [deleteError, setDeleteError] = useState('');
   const [message, setMessage] = useState('');
 
   const bucket = 'course-thumbnails';
@@ -159,6 +162,28 @@ export function CourseEditForm({ course, subjects, scholars, books }: CourseEdit
 
     setCoverUrl('');
     await persist(null);
+  }
+
+  async function handleDelete() {
+    setDeleteError('');
+    if (deleteText.trim() !== course.title.trim()) {
+      setDeleteError('Type the exact course title to confirm deletion.');
+      return;
+    }
+    if (!window.confirm('Delete this course and all its lessons, notes, and progress?')) return;
+
+    setDeleting(true);
+    try {
+      const response = await fetch(`/api/admin/courses/${course.id}`, { method: 'DELETE' });
+      const result = (await response.json()) as { error?: string };
+      if (!response.ok) throw new Error(result.error ?? 'Could not delete course.');
+      router.push('/admin');
+      router.refresh();
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : 'Could not delete course.');
+    } finally {
+      setDeleting(false);
+    }
   }
 
   return (
@@ -387,6 +412,33 @@ export function CourseEditForm({ course, subjects, scholars, books }: CourseEdit
       >
         {saving ? 'Saving…' : 'Save Changes'}
       </button>
+
+      <section className="space-y-2 rounded-lg border border-red-500/40 bg-bg p-4">
+        <h2 className="text-sm font-semibold text-ink">Delete course</h2>
+        <p className="text-xs text-ink-muted">
+          This permanently removes lessons, notes, enrollments, progress, and bookmarks for this
+          course. Type the exact title to confirm.
+        </p>
+        <input
+          dir="auto"
+          value={deleteText}
+          onChange={(event) => {
+            setDeleteText(event.target.value);
+            setDeleteError('');
+          }}
+          placeholder={course.title}
+          className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-muted focus:border-gold focus:outline-none"
+        />
+        {deleteError && <p className="text-xs text-red-600">{deleteError}</p>}
+        <button
+          type="button"
+          onClick={() => void handleDelete()}
+          disabled={deleting || saving || uploading || deleteText.trim() !== course.title.trim()}
+          className="rounded-lg border border-red-500/60 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-500/10 disabled:opacity-50"
+        >
+          {deleting ? 'Deleting…' : 'Delete course permanently'}
+        </button>
+      </section>
     </form>
   );
 }

@@ -25,8 +25,9 @@ Implementation is organized into **small, verifiable phases**. Each phase should
 *Goal: A student can sign in, browse/search courses in all 3 UI languages, watch lessons with auto-resume, track progress, and take timestamped private notes. Curators can import courses from YouTube playlists.*
 
 - **1.1 Auth & Profile**
-  - Wire Supabase Auth (Google Sign-In + Email Magic Link).
-  - Auto-create `profiles` row, sync `ui_lang` preference, and add sign-in/sign-out UI.
+  - Wire Supabase Auth with the current email/password flow and add sign-in/sign-out UI.
+  - Auto-create `profiles` row and sync saved preferences.
+  - **Not implementing now:** Google Sign-In, email magic link, and SMS sign-in.
 - **1.2 Admin Playlist Importer & Course Editor**
   - Build server-side `/api/import-playlist` route using YouTube Data API v3 (`playlistItems.list`, `videos.list`).
   - Build `/admin` course creation/edit form (assign subject, level, language, format, scholar, book, tags; publish/archive).
@@ -79,16 +80,20 @@ Implementation is organized into **small, verifiable phases**. Each phase should
 
 ---
 
-## Phase 4: Retention & Offline
-*Goal: Help students build consistent study habits and access notes offline.*
+## Phase 4: Retention & Notes Export
+*Goal: Help students build consistent study habits and keep a private, browser-generated copy of their notes.*
 
-- **4.1 Streaks & Weekly Goals**
-  - Track daily study activity and configurable weekly goals (minutes or lessons).
-- **4.2 Completion Badges**
-  - Award and display completion badges for finished courses and tracks.
-- **4.3 Notes Export & PWA**
-  - Export personal notes to Markdown and PDF.
-  - Add PWA manifest and service worker for installability and offline access to saved notes and course outlines.
+- **4.1 Streaks & Weekly Goals** — Delivered.
+  - Track daily study activity and configurable weekly goals.
+- **4.2 Completion Badges** — Delivered.
+  - Award and display completion badges for finished courses.
+- **4.3 Notes Export** — Implement now.
+  - Export personal notes to Markdown.
+  - Save notes as PDF using a dedicated print view and the browser's print dialog.
+  - Keep export fully browser-side; no upload, messaging, or server job.
+- **4.4 PWA & Offline — Not implementing now**
+  - Service worker, install prompt, offline caching, and offline note queue are paused.
+  - No offline course outline or cached profile view is planned in this phase.
 
 ---
 
@@ -96,7 +101,26 @@ Implementation is organized into **small, verifiable phases**. Each phase should
 *Goal: Features to consider after real student feedback.*
 
 - Curator-written self-quiz review questions per course.
-- Reading companion linking a PDF or web page of the kitab per lesson.
+- **5.1 Book Library & Reader** — Implement now.
+  - Curators add books with a public Google Drive PDF link, uploaded thumbnail, selected authors/translators, and linked explanation books (sharhs).
+  - Students get a filterable kitab library, rich book detail pages, and a focused PDF reader view.
 - Study groups with shared progress.
-- Optional email/push study reminders.
+- **Not implementing now:** email, SMS, and push study reminders. No provider or scheduled job is planned.
 - Moderated per-course discussions and public read-only API.
+
+---
+
+## Phase 6: UI/UX Polish, Navigation Speed & Full Responsiveness
+*Goal: Eliminate route navigation lag with instant skeleton loading states and auth/query deduplication, and audit/upgrade every page for clean, responsive UI/UX across mobile, tablet, and large desktop screens.*
+
+- **6.1 Navigation Speed & Auth/Query Optimization**
+  - Wrap `getCurrentUser()` and server `createClient()` in React `cache()` to eliminate duplicate Supabase Auth calls per request.
+  - Optimize `middleware.ts` so Supabase session refresh skips unnecessary auth round-trips when no auth cookie is present.
+  - Add a subtle top navigation progress bar (`NavigationProgress`) for immediate feedback on every `<Link>` click.
+- **6.2 Route-Level Skeleton Loading Screens**
+  - Add `loading.tsx` skeleton screens across all major routes (`/`, `/courses`, `/courses/[slug]`, `/learn/[slug]`, `/me`, `/me/profile`, `/books`, `/books/[slug]`, `/books/[slug]/read`, `/scholars`, `/tracks`, `/tags`, `/admin/*`) with zero layout shift.
+- **6.3 Global Navigation & Responsive Shell**
+  - Upgrade mobile navigation from a small floating dropdown to an accessible, full-height slide-out mobile drawer with backdrop, escape-key close, and active-route highlighting.
+  - Polish sticky header, footer, and max-width container spacing from 320px mobile up to 2xl desktop screens.
+- **6.4 Page-by-Page UI & Responsive Audit**
+  - Audit and refine Home, Catalog (`CatalogFilters`, `CourseCard`), Course Detail, Learn Workspace (`LearnWorkspace`, `NotesPanel`), My Learning & Profile (`ActivityHeatmap`, `ProfileCourseSwitcher`), Book Library & Reader (`BookReader`), Scholars/Tracks/Tags, and Admin (`AdminNav`, `BookManager`, forms/lists) for consistent spacing, clean hierarchy, touch targets, and zero horizontal overflow.

@@ -1,8 +1,6 @@
-'use client';
-
-import { useState } from 'react';
-import { createClient } from '@/lib/supabase/client';
-import { Link, useRouter } from '@/lib/i18n/routing';
+import { Link } from '@/lib/i18n/routing';
+import { secondaryButton } from '@/lib/ui';
+import { ShieldIcon, UserIcon } from '@/components/Icons';
 import type { AppRole } from '@/lib/types/database';
 
 interface AuthControlsProps {
@@ -13,54 +11,43 @@ interface AuthControlsProps {
 }
 
 export function AuthControls({ user }: AuthControlsProps) {
-  const router = useRouter();
-  const [signingOut, setSigningOut] = useState(false);
-
-  async function handleSignOut() {
-    setSigningOut(true);
-    try {
-      const supabase = createClient();
-      await supabase.auth.signOut();
-      router.refresh();
-    } finally {
-      setSigningOut(false);
-    }
-  }
-
   if (!user) {
     return (
-      <Link
-        href="/sign-in"
-        className="rounded-lg bg-green px-3 py-1.5 text-sm font-medium text-surface transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
-      >
+      <Link href="/sign-in" className={secondaryButton}>
         Sign in
       </Link>
     );
   }
 
   const isCurator = user.role === 'curator' || user.role === 'admin';
+  const initial = user.displayName.slice(0, 1).toUpperCase();
 
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex items-center gap-2">
       {isCurator && (
         <Link
           href="/admin"
-          className="rounded-lg border border-gold/40 bg-surface px-2.5 py-1 text-xs font-medium text-gold hover:border-gold"
+          title="Admin dashboard"
+          className={`${secondaryButton} flex items-center px-3 py-1.5 text-xs text-gold`}
         >
-          Admin
+          <ShieldIcon className="h-4 w-4" />
+          <span>Admin</span>
         </Link>
       )}
-      <span className="hidden text-sm text-ink-muted sm:inline" dir="auto">
-        {user.displayName}
-      </span>
-      <button
-        type="button"
-        onClick={handleSignOut}
-        disabled={signingOut}
-        className="rounded-lg border border-line bg-surface px-3 py-1.5 text-sm text-ink transition-colors hover:border-gold disabled:opacity-50"
+
+      <Link
+        href="/me/profile"
+        title="Your profile"
+        aria-label="Your profile"
+        className={`${secondaryButton} gap-2 px-2 py-1.5 sm:px-3`}
       >
-        {signingOut ? 'Signing out…' : 'Sign out'}
-      </button>
+        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-green/10 text-xs font-semibold text-green">
+          {initial || <UserIcon className="h-3.5 w-3.5" />}
+        </span>
+        <span className="hidden max-w-28 truncate text-xs sm:inline" dir="auto">
+          {user.displayName}
+        </span>
+      </Link>
     </div>
   );
 }

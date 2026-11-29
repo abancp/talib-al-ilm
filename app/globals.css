@@ -66,3 +66,40 @@ body {
 *::-webkit-scrollbar-corner {
   background: transparent;
 }
+
+@media print {
+  @page {
+    margin: 16mm;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: #fff;
+    color: #111;
+  }
+
+  .print-sheet {
+    max-width: none;
+    padding: 0;
+  }
+
+  .print-sheet,
+  .print-sheet * {
+    background: transparent !important;
+    color: #111 !important;
+    box-shadow: none !important;
+  }
+
+  .print-sheet h1,
+  .print-sheet h2,
+  .print-sheet h3 {
+    break-after: avoid;
+  }
+
+  .print-sheet a {
+    text-decoration: underline;
+  }
+}

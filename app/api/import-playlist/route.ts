@@ -6,7 +6,8 @@ import { ensureBookAuthorAttribution } from '@/lib/book-author';
 import {
   extractVideoId,
   fetchPlaylistKeyless,
-  fetchVideoOEmbed,
+  fetchVideoDurationSeconds,
+  fetchVideoMetadata,
   type YouTubeImportedItem,
 } from '@/lib/youtube/client';
 
@@ -105,13 +106,24 @@ export async function POST(request: Request) {
           const videoId = extractVideoId(entry.urlOrId);
           if (!videoId || seen.has(videoId)) return null;
           seen.add(videoId);
-          const meta = entry.title?.trim()
-            ? { title: entry.title.trim(), thumbnailUrl: null }
-            : await fetchVideoOEmbed(videoId);
+          const hasDuration = typeof entry.durationSec === 'number' && entry.durationSec > 0;
+          if (entry.title?.trim()) {
+            const durationSec = hasDuration
+              ? entry.durationSec!
+              : await fetchVideoDurationSeconds(videoId);
+            return {
+              videoId,
+              title: entry.title.trim(),
+              durationSec,
+              thumbnailUrl: null,
+            };
+          }
+
+          const meta = await fetchVideoMetadata(videoId);
           return {
             videoId,
             title: meta.title,
-            durationSec: entry.durationSec ?? 0,
+            durationSec: hasDuration ? entry.durationSec! : meta.durationSec,
             thumbnailUrl: meta.thumbnailUrl,
           };
         }),

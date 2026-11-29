@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
+import { primaryButton } from '@/lib/ui';
 import type { Profile, ProfileVisibility, WeeklyGoalType } from '@/lib/types/database';
 
 interface SettingsFormProps {
@@ -137,11 +138,7 @@ export function SettingsForm({ profile }: SettingsFormProps) {
       </fieldset>
 
       <div className="flex flex-wrap items-center gap-3">
-        <button
-          type="submit"
-          disabled={saving}
-          className="rounded-lg bg-green px-5 py-2.5 text-sm font-medium text-surface transition-opacity hover:opacity-90 disabled:opacity-60"
-        >
+        <button type="submit" disabled={saving} className={primaryButton}>
           {saving ? 'Saving…' : 'Save settings'}
         </button>
         {message && <p aria-live="polite" className="text-xs text-ink-muted">{message}</p>}

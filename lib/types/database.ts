@@ -70,6 +70,48 @@ export interface Book {
   original_language: string;
   subject_id: string | null;
   description: string | null;
+  pdf_url?: string | null;
+  thumbnail_url?: string | null;
+}
+
+export type BookAuthorRole = 'author' | 'translator';
+
+export interface BookAuthorLink {
+  book_id: string;
+  scholar_id: string;
+  role: BookAuthorRole;
+  position: number;
+}
+
+export interface BookExplanationLink {
+  source_book_id: string;
+  explanation_book_id: string;
+  note: string | null;
+  position: number;
+}
+
+export interface BookPdf {
+  id: string;
+  book_id: string;
+  language: string;
+  label: string | null;
+  pdf_url: string;
+  position: number;
+}
+
+export const BOOK_PDF_LANGUAGES: Array<{ code: string; label: string }> = [
+  { code: 'ar', label: 'Arabic' },
+  { code: 'ml', label: 'Malayalam' },
+  { code: 'en', label: 'English' },
+  { code: 'ur', label: 'Urdu' },
+  { code: 'other', label: 'Other' },
+];
+
+export function formatBookPdfLanguage(code: string): string {
+  const normalized = code.trim().toLowerCase();
+  const found = BOOK_PDF_LANGUAGES.find((item) => item.code === normalized);
+  if (found) return found.label;
+  return code.trim() || 'PDF';
 }
 
 export interface Tag {

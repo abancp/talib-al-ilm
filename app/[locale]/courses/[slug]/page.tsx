@@ -5,12 +5,15 @@ import { PublicNotesPanel } from '@/components/PublicNotesPanel';
 import { PublicNoteCollectionsPanel } from '@/components/PublicNoteCollectionsPanel';
 import { ProgressRing } from '@/components/ProgressRing';
 import { CourseTargetDate } from '@/components/CourseTargetDate';
+import { DropCourseButton } from '@/components/DropCourseButton';
 import { MilestoneToasts } from '@/components/MilestoneToasts';
+import { ArrowIcon } from '@/components/Icons';
+import { primaryButton } from '@/lib/ui';
 import { createClient } from '@/lib/supabase/server';
 import { getCurrentUser } from '@/lib/auth';
 import { getTrackEntries } from '@/lib/learning';
 import { paceMessage, todayInTimezone } from '@/lib/activity';
-import { watchProgressPct } from '@/lib/progress';
+import { courseProgressPct } from '@/lib/progress';
 import { Link } from '@/lib/i18n/routing';
 import {
   FORMAT_LABELS,
@@ -130,9 +133,11 @@ export default async function CourseDetailPage({
   }
 
   const completedSet = new Set(enrollment?.completed_item_ids ?? []);
-  const progressPct = Math.max(
-    course.item_count > 0 ? Math.round((completedSet.size / course.item_count) * 100) : 0,
-    watchProgressPct(items, watchPositions, enrollment?.completed_item_ids ?? []),
+  const progressPct = courseProgressPct(
+    items,
+    watchPositions,
+    enrollment?.completed_item_ids ?? [],
+    course.item_count,
   );
   const today = todayInTimezone(currentUser?.profile?.timezone ?? 'UTC');
   const remainingLessons = Math.max(0, course.item_count - completedSet.size);
@@ -237,11 +242,9 @@ export default async function CourseDetailPage({
 
           <div className="flex flex-wrap items-center gap-4 pt-2">
             <ProgressRing value={progressPct} label={`${course.title} progress`} size={64} />
-            <Link
-              href={`/learn/${course.slug}`}
-              className="rounded-lg bg-green px-5 py-2.5 text-sm font-medium text-surface transition-opacity hover:opacity-90"
-            >
+            <Link href={`/learn/${course.slug}`} className={primaryButton}>
               {enrollment ? `Continue Learning (${progressPct}%)` : 'Start Learning'}
+              <ArrowIcon className="h-4 w-4" />
             </Link>
             {enrollment && (
               <span className="text-xs text-ink-muted">
@@ -254,6 +257,9 @@ export default async function CourseDetailPage({
                 targetId={course.id}
                 initialSaved={savedCourse}
               />
+            )}
+            {currentUser && enrollment && !enrollment.completed_at && (
+              <DropCourseButton courseId={course.id} progressPct={progressPct} />
             )}
             <Link href={`/report?course=${course.slug}`} className="text-xs text-ink-muted hover:text-ink">
               Report issue

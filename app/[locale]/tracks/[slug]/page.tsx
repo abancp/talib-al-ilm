@@ -42,7 +42,12 @@ export default async function TrackDetailPage({
 
   const subject = subjectRes.data as Pick<Subject, 'id' | 'name_en'> | null;
   const completedCount = entries.filter((entry) => entry.completed).length;
-  const progressPct = entries.length > 0 ? Math.round((completedCount / entries.length) * 100) : 0;
+  const progressPct =
+    entries.length === 0
+      ? 0
+      : completedCount >= entries.length
+        ? 100
+        : Math.min(99, Math.floor((completedCount / entries.length) * 100));
   const nextEntry = entries.find((entry) => !entry.completed);
 
   return (

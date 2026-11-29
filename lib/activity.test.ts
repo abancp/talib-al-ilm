@@ -149,7 +149,7 @@ describe('weeklyProgress', () => {
 
 describe('paceMessage', () => {
   it('stays gentle', () => {
-    expect(paceMessage(12, '2026-12-15', '2026-11-27')).toContain('1 lesson every 2 days');
+    expect(paceMessage(12, '2026-12-15', '2026-11-27')).toContain('1 lesson / 2 days');
     expect(paceMessage(12, '2026-11-30', '2026-11-27')).toContain('back on track');
     expect(paceMessage(0, null, '2026-11-27')).toContain('Course complete');
   });

@@ -62,6 +62,66 @@ export function extractPlaylistId(input: string): string | null {
   return null;
 }
 
+function parseIsoDurationSeconds(iso: string): number {
+  const match = iso.match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/i);
+  if (!match) return 0;
+  const hours = Number(match[1] ?? 0);
+  const minutes = Number(match[2] ?? 0);
+  const seconds = Number(match[3] ?? 0);
+  return hours * 3600 + minutes * 60 + seconds;
+}
+
+export async function fetchVideoDurationSeconds(videoId: string): Promise<number> {
+  try {
+    const res = await fetch(`https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`, {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(8000),
+      headers: {
+        'User-Agent':
+          'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36',
+        'Accept-Language': 'en-US,en;q=0.9',
+      },
+    });
+    if (!res.ok) return 0;
+    const html = await res.text();
+
+    const lengthMatch = html.match(/"lengthSeconds"\s*:\s*"(\d+)"/);
+    if (lengthMatch) {
+      const parsed = Number(lengthMatch[1]);
+      if (Number.isFinite(parsed) && parsed > 0) return parsed;
+    }
+
+    const approxMatch = html.match(/"approxDurationMs"\s*:\s*"(\d+)"/);
+    if (approxMatch) {
+      const ms = Number(approxMatch[1]);
+      if (Number.isFinite(ms) && ms > 0) return Math.round(ms / 1000);
+    }
+
+    const metaMatch = html.match(/itemprop=["']duration["'][^>]*content=["']([^"']+)["']/i);
+    if (metaMatch) {
+      return parseIsoDurationSeconds(metaMatch[1]);
+    }
+
+    return 0;
+  } catch {
+    return 0;
+  }
+}
+
+export async function fetchVideoMetadata(
+  videoId: string,
+): Promise<{ title: string; thumbnailUrl: string | null; durationSec: number }> {
+  const [oembed, durationSec] = await Promise.all([
+    fetchVideoOEmbed(videoId),
+    fetchVideoDurationSeconds(videoId),
+  ]);
+  return {
+    title: oembed.title,
+    thumbnailUrl: oembed.thumbnailUrl,
+    durationSec,
+  };
+}
+
 export async function fetchVideoOEmbed(
   videoId: string,
 ): Promise<{ title: string; thumbnailUrl: string | null }> {
